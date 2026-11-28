@@ -2640,11 +2640,14 @@ async function dgOpenMemberProfile(profileId){
  try{
   const {data,error}=await supabaseClient.from('profiles').select('id,username,display_name,bio,avatar_url,cover_url,is_private').eq('id',profileId).maybeSingle();
   if(error)throw error;if(!data)throw new Error('This profile could not be found or is not available.');
-  for(const kind of ['avatar','cover']){
-   const column=kind+'_url';const display=kind+'_display_url';const path=data[column];data[display]='';
-   if(path&&/^https?:\/\//i.test(path))data[display]=path;
-   else if(path){const {data:signed,error:signedError}=await supabaseClient.storage.from('danegram-media').createSignedUrl(path,3600);if(!signedError&&signed?.signedUrl)data[display]=signed.signedUrl;}
-  }
+  // Resolve both media assets through the shared path normalizer used by
+  // chat avatars. Some profile rows store bucket-prefixed object paths.
+  const [avatarDisplay,coverDisplay]=await Promise.all([
+   dgResolveAvatarUrl(data.avatar_url),
+   dgResolveAvatarUrl(data.cover_url)
+  ]);
+  data.avatar_display_url=avatarDisplay||'';
+  data.cover_display_url=coverDisplay||'';
   dgViewedProfile=data;go('profile');
   await dgLoadProfileSummary(data.id);
  }catch(e){alert('Could not open this profile: '+(e.message||'Please try again.'));}
