@@ -9,7 +9,10 @@
     "icon": "../danegram-512.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.danegram.app"
+      "bundleIdentifier": "com.danegram.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "DANEGRAM uses your microphone so you can record and send voice messages and participate in audio and video calls."
+      }
     },
     "android": {
       "package": "com.danegram.app",
@@ -17,7 +20,9 @@
         "foregroundImage": "../danegram-512.png",
         "backgroundColor": "#ffffff"
       },
-      "permissions": []
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
