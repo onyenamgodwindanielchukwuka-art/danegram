@@ -1021,7 +1021,7 @@ main,.main,.content,.page-content,.feed,.feed-container{color:#10243d}
 .story:not(.add),.story:nth-child(n){background:linear-gradient(145deg,#087cf0,#12cfff)!important}
 .story.add{background:#f3f9ff!important;color:#087cf0!important}
 .story .story-avatar{border-color:#12bff2!important}
-.profile-cover,.group-art{background:linear-gradient(135deg,#075fc4,#12cfff)!important;color:#fff!important}
+.profile-cover,.group-art{background-color:#087fd2;color:#fff}
 .call-panel{background:linear-gradient(145deg,#06152f,#087cf0 65%,#12cfff)!important;color:#fff!important}
 .auth-gate{background:linear-gradient(145deg,#e2f3ff,#f7fbff 55%,#d8efff)!important}
 .auth-gate-card,.premium-feature,.card,.post,.feed-card{background:#fff!important;border-color:#d7e9fa!important}
@@ -2035,6 +2035,18 @@ async function dgFetchChatMessagesNow(){
   timeline.push(...callMarkup,...voicemailTimeline);
   if(activeConversationId!==requestedConversationId)return;
   box.innerHTML=timeline.length?timeline.sort((a,b)=>a.at-b.at).map(x=>x.html).join(''):'<p class="muted">No messages yet. Say hello 👋</p>';
+  // Render text immediately, then fill in member photos without delaying chat.
+  senderProfiles.filter(x=>x.avatar_url).forEach(async profile=>{
+   const photo=await dgResolveAvatarUrl(profile.avatar_url);
+   if(!photo||activeConversationId!==requestedConversationId)return;
+   senderAvatarUrls[profile.id]=photo;
+   box.querySelectorAll('.bubble[data-message-id]').forEach(bubble=>{
+    const message=rows.find(m=>m.id===bubble.dataset.messageId);
+    if(!message||message.sender_id!==profile.id)return;
+    const slot=bubble.querySelector('.dg-message-sender-avatar');
+    if(slot)slot.innerHTML=avatar(names[profile.id]||'Member','',photo);
+   });
+  });
   box.dataset.conversationId=requestedConversationId;
   box.onclick=async event=>{
    const action=event.target.closest?.('[data-dg-action]');
