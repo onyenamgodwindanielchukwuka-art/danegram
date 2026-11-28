@@ -31,6 +31,8 @@ export default function HomeScreen() {
       <WebView
         ref={webView}
         source={{ uri: DANEGRAM_LIVE_URL }}
+        // Keep media capture scoped to the trusted DANEGRAM origin on iOS.
+        mediaCapturePermissionGrantType="grantIfSameHostElsePrompt"
         style={styles.web}
         javaScriptEnabled
         domStorageEnabled
