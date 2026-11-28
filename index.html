@@ -329,7 +329,7 @@ html,body{background:#f5f5f5!important;color:#111!important}
 .bottom-nav button.active:after{background:#111!important}
 .post-actions button.liked,.tabs button.active{color:#111!important}
 .tabs button.active{border-bottom-color:#111!important}
-.profile-cover,.group-art,.call-panel,.auth-gate{background:#222!important;color:#fff!important}
+.profile-cover,.group-art,.call-panel,.auth-gate{background-color:#222!important;color:#fff!important}
 .auth-gate-card h1{color:#111!important}
 .auth-gate-logo{background:#111!important}
 .story:not(.add){background:linear-gradient(145deg,#333,#888)!important}
@@ -402,7 +402,7 @@ html,body{background:#f5f5f5!important;color:#111!important}
 .sideitem:hover,.bottom-nav button:hover,.bottom-nav button.active{background:#ededed!important;color:#111!important}
 .bottom-nav{background:#fff!important;border-top:1px solid #ddd!important}.bottom-nav button.active:after{background:#111!important}
 .post-actions button.liked,.tabs button.active{color:#111!important}.tabs button.active{border-bottom-color:#111!important}
-.profile-cover,.group-art,.call-panel,.auth-gate{background:#222!important;color:#fff!important}
+.profile-cover,.group-art,.call-panel,.auth-gate{background-color:#222!important;color:#fff!important}
 .story:not(.add),.story:nth-child(n){background:linear-gradient(145deg,#333,#888)!important}
 .story.add{background:#fff!important;color:#111!important}.story .story-avatar{border-color:#111!important;color:#111!important}
 .avatar{background:linear-gradient(135deg,#777,#222)!important;color:#fff!important}
@@ -3838,6 +3838,7 @@ async function applyAuthSession(session){
    user=await syncMemberProfile(session.user);
    dgRememberAccount();
    await refreshDanegramProfileMedia();
+   if(currentPage==='profile')render();
    await loadPremiumSubscription();
    await checkDgCompanyOwnerAccess();
    ensureDgInboxRealtime();
