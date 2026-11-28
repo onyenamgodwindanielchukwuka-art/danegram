@@ -1963,9 +1963,17 @@ async function dgFetchChatMessagesNow(){
    (parents||[]).forEach(p=>replyParents[p.id]=p);
   }
   const stickToBottom=(box.scrollHeight-box.scrollTop-box.clientHeight<140)||box.dataset.conversationId!==requestedConversationId;const senderIds=[...new Set([...rows.map(x=>x.sender_id),...Object.values(replyParents).map(x=>x.sender_id)])];let names={},senderAvatarUrls={};
-  if(senderIds.length){const q=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',senderIds);if(q.error)throw q.error;const senderProfiles=await dgResolveProfileAvatars(q.data||[]);senderProfiles.forEach(x=>{names[x.id]=x.display_name||x.username||'Member';senderAvatarUrls[x.id]=x.avatarDisplay||'';})}
-  const {data:members,error:memberError}=await supabaseClient.from('conversation_members').select('user_id,last_read_at,last_delivered_at').eq('conversation_id',requestedConversationId);
-  if(memberError)throw memberError;
+  // Profile and receipt data do not depend on each other; fetch together to
+  // avoid making a mobile chat wait for two consecutive network round-trips.
+  const [profileResult,memberResult]=await Promise.all([
+   senderIds.length?supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',senderIds):Promise.resolve({data:[],error:null}),
+   supabaseClient.from('conversation_members').select('user_id,last_read_at,last_delivered_at').eq('conversation_id',requestedConversationId)
+  ]);
+  if(profileResult.error)throw profileResult.error;
+  if(memberResult.error)throw memberResult.error;
+  const senderProfiles=await dgResolveProfileAvatars(profileResult.data||[]);
+  senderProfiles.forEach(x=>{names[x.id]=x.display_name||x.username||'Member';senderAvatarUrls[x.id]=x.avatarDisplay||'';});
+  const members=memberResult.data||[];
   const recipient=(members||[]).find(x=>x.user_id!==myId());
   const peerReadAt=recipient?.last_read_at?new Date(recipient.last_read_at).getTime():0;
   const peerDeliveredAt=recipient?.last_delivered_at?new Date(recipient.last_delivered_at).getTime():0;
@@ -1973,16 +1981,18 @@ async function dgFetchChatMessagesNow(){
   // legacy paths that include their bucket name.
   const attachmentUrls={};
   const mediaRows=rows.filter(m=>m.media_url);
-  const mediaResults=await Promise.all(mediaRows.map(async m=>({id:m.id,url:await dgResolveChatMediaUrl(m.media_url)})));
+  // Attachment signing and optional call/voicemail history are independent.
+  // Run them concurrently so secondary history cannot add serial wait time.
+  const [mediaResults,callResult,voicemailResult]=await Promise.all([
+   Promise.all(mediaRows.map(async m=>({id:m.id,url:await dgResolveChatMediaUrl(m.media_url)}))),
+   supabaseClient.from('danegram_calls').select('*').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('danegram_voicemails').select('id,call_id,conversation_id,caller_id,recipient_id,media_url,duration_seconds,created_at,listened_at,deleted_for_everyone_at').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100)
+  ]);
   mediaResults.forEach(({id,url})=>{if(url)attachmentUrls[id]=url;else console.warn('Chat attachment URL unavailable:',id,'No authorized signed URL could be created')});
   let callRows=[];
-  try{
-   const {data:callData,error:callError}=await supabaseClient.from('danegram_calls').select('*').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100);
-   if(callError)console.warn('DANEGRAM chat call history:',callError.message);else callRows=(callData||[]).slice().reverse();
-  }catch(callReadError){console.warn('DANEGRAM chat call history unavailable:',callReadError.message)}
-  const {data:voicemails,error:voicemailError}=await supabaseClient.from('danegram_voicemails').select('id,call_id,conversation_id,caller_id,recipient_id,media_url,duration_seconds,created_at,listened_at,deleted_for_everyone_at').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100);
-  if(voicemailError)console.warn('DANEGRAM voicemail list:',voicemailError.message);
-  const voicemailRows=(voicemails||[]).slice().reverse();
+  if(callResult.error)console.warn('DANEGRAM chat call history:',callResult.error.message);else callRows=(callResult.data||[]).slice().reverse();
+  if(voicemailResult.error)console.warn('DANEGRAM voicemail list:',voicemailResult.error.message);
+  const voicemailRows=(voicemailResult.data||[]).slice().reverse();
   const voicemailTimeline=await Promise.all(voicemailRows.map(async v=>{
    const url=await dgResolveChatMediaUrl(v.media_url);
    const mine=v.caller_id===myId();
