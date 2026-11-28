@@ -1971,8 +1971,10 @@ async function dgFetchChatMessagesNow(){
   ]);
   if(profileResult.error)throw profileResult.error;
   if(memberResult.error)throw memberResult.error;
-  const senderProfiles=await dgResolveProfileAvatars(profileResult.data||[]);
-  senderProfiles.forEach(x=>{names[x.id]=x.display_name||x.username||'Member';senderAvatarUrls[x.id]=x.avatarDisplay||'';});
+  // Never let profile-photo storage signing block the text conversation.
+  // Basic names render immediately; photos can be resolved separately later.
+  const senderProfiles=profileResult.data||[];
+  senderProfiles.forEach(x=>{names[x.id]=x.display_name||x.username||'Member';senderAvatarUrls[x.id]='';});
   const members=memberResult.data||[];
   const recipient=(members||[]).find(x=>x.user_id!==myId());
   const peerReadAt=recipient?.last_read_at?new Date(recipient.last_read_at).getTime():0;
@@ -1983,10 +1985,11 @@ async function dgFetchChatMessagesNow(){
   const mediaRows=rows.filter(m=>m.media_url);
   // Attachment signing and optional call/voicemail history are independent.
   // Run them concurrently so secondary history cannot add serial wait time.
+  const withChatTimeout=(promise,fallback,label)=>Promise.race([promise,new Promise(resolve=>setTimeout(()=>{console.warn('DANEGRAM '+label+' timed out; rendering messages without this optional data.');resolve(fallback)},3500))]);
   const [mediaResults,callResult,voicemailResult]=await Promise.all([
-   Promise.all(mediaRows.map(async m=>({id:m.id,url:await dgResolveChatMediaUrl(m.media_url)}))),
-   supabaseClient.from('danegram_calls').select('*').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100),
-   supabaseClient.from('danegram_voicemails').select('id,call_id,conversation_id,caller_id,recipient_id,media_url,duration_seconds,created_at,listened_at,deleted_for_everyone_at').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100)
+   withChatTimeout(Promise.all(mediaRows.map(async m=>({id:m.id,url:await dgResolveChatMediaUrl(m.media_url)}))),[],'attachment links'),
+   withChatTimeout(supabaseClient.from('danegram_calls').select('*').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100),{data:[],error:null},'call history'),
+   withChatTimeout(supabaseClient.from('danegram_voicemails').select('id,call_id,conversation_id,caller_id,recipient_id,media_url,duration_seconds,created_at,listened_at,deleted_for_everyone_at').eq('conversation_id',requestedConversationId).is('deleted_for_everyone_at',null).order('created_at',{ascending:false}).limit(100),{data:[],error:null},'voicemail history')
   ]);
   mediaResults.forEach(({id,url})=>{if(url)attachmentUrls[id]=url;else console.warn('Chat attachment URL unavailable:',id,'No authorized signed URL could be created')});
   let callRows=[];
@@ -1994,7 +1997,7 @@ async function dgFetchChatMessagesNow(){
   if(voicemailResult.error)console.warn('DANEGRAM voicemail list:',voicemailResult.error.message);
   const voicemailRows=(voicemailResult.data||[]).slice().reverse();
   const voicemailTimeline=await Promise.all(voicemailRows.map(async v=>{
-   const url=await dgResolveChatMediaUrl(v.media_url);
+   const url=await withChatTimeout(dgResolveChatMediaUrl(v.media_url),'','voicemail media');
    const mine=v.caller_id===myId();
    const html=`<div class="bubble ${mine?'mine':''}"><b>${mine?'You':'Voicemail'}</b><div class="dg-audio-label">📞 Voicemail · ${Number(v.duration_seconds)||0}s</div>${url?`<audio class="dg-audio-player" controls preload="none" src="${safe(url)}" data-voicemail-id="${v.id}">Audio playback is not supported.</audio>`:'<div class="small muted">Voicemail recording unavailable.</div>'}<div class="dg-message-meta"><time class="small muted">${new Date(v.created_at).toLocaleString()}</time>${!mine&&!v.listened_at?'<span class="small muted dg-voicemail-new">New voicemail</span>':''}</div><details class="dg-delete-menu"><summary aria-label="Voicemail options">⋮</summary><div class="dg-delete-menu-items"><button type="button" data-dg-action="delete-voicemail-self" data-dg-id="${v.id}">Delete for me</button><button type="button" data-dg-action="delete-voicemail-both" data-dg-id="${v.id}">Delete for both sides</button></div></details></div>`;
    return {at:new Date(v.created_at).getTime(),html};
