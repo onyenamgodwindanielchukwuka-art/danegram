@@ -2203,9 +2203,30 @@ function dgSetReplyTarget(message,names={}){
  preview?.classList.add('is-visible');$('#messageInput')?.focus();
 }
 function dgClearReplyTarget(){window.dgReplyTarget=null;$('#dgReplyPreview')?.classList.remove('is-visible');}
-async function sendChatMessage(e){e.preventDefault();if(chatBusy||!activeConversationId||!myId())return;const input=$('#messageInput'),content=input.value.trim();if(!content)return;chatBusy=true;$('#sendMessage').disabled=true;$('#messageStatus').textContent='Sending…';
- try{const {error}=await supabaseClient.from('messages').insert({conversation_id:activeConversationId,sender_id:myId(),content,reply_to_message_id:window.dgReplyTarget?.id||null});if(error)throw error;dgClearReplyTarget();dgSendPushNotification(activeConversationId,'message',content);input.value='';input.style.height='30px';$('#sendMessage').hidden=true;$('#recordVoiceButton').hidden=false;$('#messageStatus').textContent='';await fetchChatMessages()}
- catch(err){$('#messageStatus').textContent='Message not sent: '+chatError(err)}finally{chatBusy=false;$('#sendMessage').disabled=false;input.focus()}}
+async function sendChatMessage(e){
+ e.preventDefault();if(chatBusy||!activeConversationId||!myId())return;
+ const input=$('#messageInput'),content=input.value.trim();if(!content)return;
+ const conversationId=activeConversationId,replyId=window.dgReplyTarget?.id||null;
+ const box=$('#chatMessages'),tempId='pending-'+crypto.randomUUID(),createdAt=new Date().toISOString();
+ chatBusy=true;$('#sendMessage').disabled=true;$('#messageStatus').textContent='Sending…';
+ // Show the outgoing text immediately; server confirmation happens in parallel.
+ if(box&&box.dataset.conversationId===conversationId){
+  if(box.querySelector('.muted')?.textContent?.includes('No messages yet'))box.innerHTML='';
+  box.insertAdjacentHTML('beforeend',`<div class="bubble mine" data-pending-message-id="${tempId}"><div class="dg-message-sender"><b>You</b></div><div>${safe(content)}</div><div class="dg-message-meta"><time class="small muted">${new Date(createdAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'})}</time><span class="small muted">Sending…</span></div></div>`);
+  box.scrollTop=box.scrollHeight;
+ }
+ input.value='';input.style.height='30px';$('#sendMessage').hidden=true;$('#recordVoiceButton').hidden=false;dgClearReplyTarget();
+ try{
+  const {error}=await supabaseClient.from('messages').insert({conversation_id:conversationId,sender_id:myId(),content,reply_to_message_id:replyId});
+  if(error)throw error;
+  dgSendPushNotification(conversationId,'message',content);$('#messageStatus').textContent='';
+  if(activeConversationId===conversationId)fetchChatMessages();
+ }catch(err){
+  box?.querySelector(`[data-pending-message-id="${tempId}"]`)?.remove();
+  input.value=content;input.style.height='30px';$('#sendMessage').hidden=false;$('#recordVoiceButton').hidden=true;
+  $('#messageStatus').textContent='Message not sent: '+chatError(err);
+ }finally{chatBusy=false;$('#sendMessage').disabled=false;input.focus()}
+}
 async function sendChatMedia(e){
  const file=e.target.files?.[0];if(!file)return;e.target.value='';
  if(!activeConversationId||!myId()||!supabaseClient)return;
