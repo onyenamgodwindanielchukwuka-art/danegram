@@ -1123,6 +1123,7 @@ function callsPage(){
 /* DANEGRAM ONE-TO-ONE WEBRTC CALLING — additive to existing messaging */
 let dgCall=null, dgCallSignalChannel=null, dgCallStateChannel=null, dgIncomingCallChannel=null, dgCallHandledIds=new Set(), dgCallHandlingIds=new Set(), dgCallClockTimer=null;
 const dgCallSignalSeenIds=new Set(),dgCallSignalProcessingIds=new Set();
+let dgCallSignalQueue=Promise.resolve();
 let dgIncomingCallPollTimer=null, dgIncomingCallRetryTimer=null, dgIncomingCallUserId=null, dgIncomingCallChannelState='closed';
 const DG_STUN_SERVERS=[{urls:'stun:stun.cloudflare.com:3478'}];
 let dgIceServersCache=null, dgIceServersCacheAt=0;
@@ -1271,17 +1272,24 @@ async function dgProcessCallSignal(row){
  if(row.id&&(dgCallSignalSeenIds.has(row.id)||dgCallSignalProcessingIds.has(row.id)))return;
  if(row.id)dgCallSignalProcessingIds.add(row.id);
  try{
-  if((row.signal_type==='answer'&&!dgCall.pc.currentRemoteDescription)||row.signal_type==='ice-restart-answer'){
+  if((row.signal_type==='answer'||row.signal_type==='ice-restart-answer')&&dgCall.pc.signalingState==='have-local-offer'){
    await dgCall.pc.setRemoteDescription(new RTCSessionDescription(row.payload));
    dgCallStatus('Connecting…');
    for(const c of dgCall.pendingCandidates.splice(0))await dgAddRemoteCandidate(c);
   }else if(row.signal_type==='offer'&&dgCall.role==='callee'&&!dgCall.pc.currentRemoteDescription){
+   if(dgCall.pc.signalingState!=='stable')throw new Error('Call setup is busy. Please retry the call.');
    await dgCall.pc.setRemoteDescription(new RTCSessionDescription(row.payload));
    for(const c of dgCall.pendingCandidates.splice(0))await dgAddRemoteCandidate(c);
    const answer=await dgCall.pc.createAnswer();await dgCall.pc.setLocalDescription(answer);
    await dgSendCallSignal(dgCall.id,dgCall.peerId,'answer',dgCall.pc.localDescription.toJSON());
    dgCallStatus('Answer sent · connecting…');
   }else if(row.signal_type==='ice-restart-offer'){
+   // Prevent simultaneous ICE-restart offers from corrupting SDP media-line order.
+   if(dgCall.pc.signalingState==='have-local-offer'){
+    if(dgCall.role!=='callee'){if(row.id)dgCallSignalSeenIds.add(row.id);return;}
+    await dgCall.pc.setLocalDescription({type:'rollback'});
+   }
+   if(dgCall.pc.signalingState!=='stable')throw new Error('Call negotiation is not ready for reconnection.');
    await dgCall.pc.setRemoteDescription(new RTCSessionDescription(row.payload));
    for(const c of dgCall.pendingCandidates.splice(0))await dgAddRemoteCandidate(c);
    const answer=await dgCall.pc.createAnswer();await dgCall.pc.setLocalDescription(answer);
@@ -1363,7 +1371,7 @@ async function dgSetupPeerConnection(callId,peerId,kind,role,stream){
  const subscribed=new Promise((resolve,reject)=>{resolveSubscribed=resolve;rejectSubscribed=reject;});
  let settled=false;
  dgCallSignalChannel=supabaseClient.channel('danegram-call-signals-'+callId+'-'+Date.now())
-  .on('postgres_changes',{event:'INSERT',schema:'public',table:'danegram_call_signals',filter:'recipient_id=eq.'+myId()},payload=>dgProcessCallSignal(payload.new))
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'danegram_call_signals',filter:'recipient_id=eq.'+myId()},payload=>{const row=payload.new;dgCallSignalQueue=dgCallSignalQueue.then(()=>dgProcessCallSignal(row)).catch(err=>console.warn('DANEGRAM signal queue error:',err));})
   .subscribe(status=>{
    if(status==='SUBSCRIBED'&&!settled){settled=true;resolveSubscribed(true);}
    if((status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED')&&!settled){settled=true;rejectSubscribed(new Error('Call signalling channel could not connect ('+status+').'));}
@@ -1757,7 +1765,7 @@ async function dgFetchChatMessagesNow(){
    const tick=read?'✓✓':delivered?'✓✓':'✓';const tickClass=read?'is-read':'';const tickLabel=read?'Read':delivered?'Delivered':'Sent';
    const url=attachmentUrls[m.id]||'';
    let media='';
-   if(m.media_type==='audio')media=url?`<div class="dg-voice-player"><button type="button" class="dg-voice-play" aria-label="Play voice message">▶</button><div class="dg-voice-wave" role="slider" tabindex="0" aria-label="Seek voice message">${Array.from({length:34},(_,i)=>`<span style="--h:${8+((i*17+sentAt%29)%23)}px"></span>`).join('')}<i class="dg-voice-progress"></i></div><span class="dg-voice-time">0:00</span><button type="button" class="dg-voice-speed" aria-label="Playback speed">1x</button><audio class="dg-voice-audio" preload="metadata" src="${safe(url)}"></audio></div>`:'<div class="small muted">Voice message is unavailable or you do not have access.</div>';
+   if(m.media_type==='audio')media=url?`<div class="dg-voice-player"><button type="button" class="dg-voice-play" aria-label="Play voice message">▶</button><div class="dg-voice-wave" role="slider" tabindex="0" aria-label="Seek voice message">${Array.from({length:34},(_,i)=>`<span style="--h:${8+((i*17+sentAt%29)%23)}px"></span>`).join('')}<i class="dg-voice-progress"></i></div><span class="dg-voice-time">0:00</span><button type="button" class="dg-voice-speed" aria-label="Playback speed">1x</button><audio class="dg-voice-audio" preload="auto" playsinline src="${safe(url)}"></audio></div>`:'<div class="small muted">Voice message is unavailable or you do not have access.</div>';
    else if(m.media_type==='image')media=url?`<img class="dg-chat-image" src="${safe(url)}" alt="Photo attachment" loading="lazy" style="display:block;max-width:min(100%,320px);max-height:360px;object-fit:contain;border-radius:12px;margin-top:8px">`:'<div class="small muted">Photo unavailable. Check attachment access.</div>';
    else if(m.media_type==='video')media=url?`<video class="dg-chat-video" controls playsinline preload="metadata" style="display:block;width:min(100%,340px);max-height:380px;border-radius:12px;margin-top:8px;background:#111"><source src="${safe(url)}"></video>`:'<div class="small muted">Video unavailable. Check attachment access.</div>';
    else if(m.media_url)media=`<a class="small muted" href="${safe(url)}" target="_blank" rel="noopener">📎 ${safe(m.content||'Open attachment')}</a>`;
@@ -1822,6 +1830,7 @@ async function dgFetchChatMessagesNow(){
    speed?.addEventListener('click',()=>{const rates=[1,1.5,2],next=rates[(rates.indexOf(audio.playbackRate)+1)%rates.length];audio.playbackRate=next;speed.textContent=next+'x';});
    audio?.addEventListener('timeupdate',()=>{if(progress)progress.style.width=(audio.duration?audio.currentTime/audio.duration*100:0)+'%';if(time)time.textContent=fmt(audio.currentTime)});
    audio?.addEventListener('loadedmetadata',()=>{if(time)time.textContent=fmt(audio.duration)});
+   audio?.addEventListener('error',()=>{if(btn){btn.textContent='↻';btn.setAttribute('aria-label','Retry voice message');}console.warn('DANEGRAM voice playback source error:',audio.error?.message||audio.error?.code||'unknown media error')});
    audio?.addEventListener('ended',()=>{btn.textContent='▶';if(progress)progress.style.width='100%';if(time)time.textContent=fmt(audio.duration);const currentBubble=player.closest('.bubble'),nextBubble=currentBubble?.nextElementSibling,next=nextBubble?.querySelector('.dg-voice-player');if(next){const na=next.querySelector('audio'),nb=next.querySelector('.dg-voice-play');if(na){na.play().then(()=>{if(nb){nb.textContent='Ⅱ';nb.setAttribute('aria-label','Pause voice message')}}).catch(()=>{});}}});
    const seek=e=>{if(!Number.isFinite(audio.duration)||!audio.duration)return;const r=wave.getBoundingClientRect();audio.currentTime=Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*audio.duration;};
    wave?.addEventListener('click',seek);wave?.addEventListener('keydown',e=>{if((e.key==='ArrowLeft'||e.key==='ArrowRight')&&Number.isFinite(audio.duration)){e.preventDefault();audio.currentTime=Math.max(0,Math.min(audio.duration,audio.currentTime+(e.key==='ArrowRight'?5:-5)));}});
