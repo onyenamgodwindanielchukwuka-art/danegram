@@ -1234,6 +1234,8 @@ async function dgSwitchCamera(){
   const sender=dgCall.pc?.getSenders().find(x=>x.track?.kind==='video');
   if(sender)await sender.replaceTrack(null);
   dgCall.stream.removeTrack(oldTrack);oldTrack.stop();
+   // Give Android WebView/Camera2 time to release the previous lens.
+   await new Promise(resolve=>setTimeout(resolve,350));
   let fresh;
   try{fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{exact:next}},audio:false});}
   catch(firstError){fresh=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:next}},audio:false});}
