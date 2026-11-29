@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
+import Constants from 'expo-constants';
 import { supabase } from '../src/lib/supabase';
 
 type Message = { id: string; role: 'user' | 'assistant'; content: string };
+
+const aiEnabled = Constants.expoConfig?.extra?.danegramAiEnabled === true;
 
 export default function DanegramAIScreen() {
   const router = useRouter();
@@ -17,6 +20,10 @@ export default function DanegramAIScreen() {
   async function send() {
     const prompt = draft.trim();
     if (!prompt || busy) return;
+    if (!aiEnabled) {
+      setError('DANEGRAM AI is being prepared. Live answers will be enabled after API billing and server-side protections are configured. You can preview this screen now; no paid AI request will be sent.');
+      return;
+    }
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError('Please sign in again to use Danegram AI.'); return; }
     const userMessage: Message = { id: 'u-' + Date.now(), role: 'user', content: prompt };
@@ -44,6 +51,7 @@ export default function DanegramAIScreen() {
       <View style={styles.brandWrap}><Text style={styles.brand}>DANEGRAM AI</Text><Text style={styles.sub}>Your assistant across DANEGRAM</Text></View>
       <View style={{ width: 42 }} />
     </View>
+    {!aiEnabled && <View style={styles.notice}><Text style={styles.noticeTitle}>Preview mode — live AI is paused</Text><Text style={styles.noticeText}>The chat interface is ready for testing. No paid AI requests will be sent until DANEGRAM enables this feature.</Text></View>}
     <ScrollView contentContainerStyle={styles.messages}>
       {messages.map(item => <View key={item.id} style={[styles.bubble, item.role === 'user' ? styles.userBubble : styles.aiBubble]}>
         <Text style={styles.role}>{item.role === 'user' ? 'YOU' : 'DANEGRAM AI'}</Text>
@@ -70,6 +78,9 @@ const styles = StyleSheet.create({
   brandWrap:{alignItems:'center'},
   brand:{color:'#2449c7',fontWeight:'900',fontSize:18,letterSpacing:.4},
   sub:{color:'#7b8498',fontSize:11,marginTop:3},
+  notice:{margin:12,marginBottom:0,padding:13,borderRadius:12,backgroundColor:'#fff7df',borderWidth:1,borderColor:'#f1d78b'},
+  noticeTitle:{color:'#72510b',fontWeight:'900',fontSize:13},
+  noticeText:{color:'#72510b',fontSize:12,lineHeight:18,marginTop:4},
   messages:{padding:16,gap:12,flexGrow:1},
   bubble:{maxWidth:'88%',padding:14,borderRadius:17,gap:6},
   aiBubble:{alignSelf:'flex-start',backgroundColor:'#fff',borderBottomLeftRadius:5},
