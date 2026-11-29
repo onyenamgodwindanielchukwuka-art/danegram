@@ -9,7 +9,11 @@
     "icon": "../danegram-512.png",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.danegram.app"
+      "bundleIdentifier": "com.danegram.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "DANEGRAM uses your camera for video calls and media you choose to share.",
+        "NSMicrophoneUsageDescription": "DANEGRAM uses your microphone for voice calls and voice messages you choose to record."
+      }
     },
     "android": {
       "package": "com.danegram.app",
@@ -17,7 +21,10 @@
         "foregroundImage": "../danegram-512.png",
         "backgroundColor": "#ffffff"
       },
-      "permissions": []
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO"
+      ]
     },
     "plugins": [
       "expo-router",
