@@ -1176,6 +1176,31 @@ function dgStartRingtone(mode='incoming'){
 }
 function dgGetCallAudioConstraints(){return {echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};}
 function dgGetCallMediaConstraints(kind){return {audio:dgGetCallAudioConstraints(),...(kind==='video'?{video:{facingMode:{ideal:'user'},width:{ideal:1280},height:{ideal:720},frameRate:{ideal:24,max:30}}}:{})};}
+ // Retry with browser-default audio constraints for Android devices that reject advanced constraints.
+async function dgAcquireAudioStream(){
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('Microphone capture is unavailable. Open DANEGRAM over HTTPS in a supported browser.');
+ try{return await navigator.mediaDevices.getUserMedia({audio:dgGetCallAudioConstraints()});}
+ catch(primaryError){
+  console.warn('Advanced microphone constraints failed; retrying with browser defaults:',primaryError);
+  try{return await navigator.mediaDevices.getUserMedia({audio:true});}
+  catch(fallbackError){throw new Error(fallbackError?.message||primaryError?.message||'Could not start audio source');}
+ }
+}
+async function dgAcquireCallStream(kind){
+ if(kind!=='video')return dgAcquireAudioStream();
+ if(!navigator.mediaDevices?.getUserMedia)throw new Error('Camera and microphone capture are unavailable. Open DANEGRAM over HTTPS in a supported browser.');
+ try{return await navigator.mediaDevices.getUserMedia(dgGetCallMediaConstraints('video'));}
+ catch(primaryError){
+  console.warn('Combined camera/microphone request failed; retrying with basic constraints:',primaryError);
+  let audio=null;
+  try{
+   audio=await dgAcquireAudioStream();
+   const video=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'user'}}});
+   for(const track of video.getVideoTracks())audio.addTrack(track);
+   return audio;
+  }catch(fallbackError){audio?.getTracks().forEach(track=>track.stop());throw new Error(fallbackError?.message||primaryError?.message||'Could not start camera and microphone');}
+ }
+}
 
 function dgStartCallClock(){dgStopRingtone();if(!dgCall||dgCallClockTimer)return;dgCall.startedAt=Date.now();const tick=()=>{if(!dgCall?.startedAt)return;const sec=Math.floor((Date.now()-dgCall.startedAt)/1000),label='Connected · '+String(Math.floor(sec/60)).padStart(2,'0')+':'+String(sec%60).padStart(2,'0');dgCallStatus(label);};tick();dgCallClockTimer=setInterval(tick,1000);}
 function dgEnsureCallDock(){let dock=$('#dgCallDock');if(dock)return dock;dock=document.createElement('div');dock.id='dgCallDock';dock.className='dg-call-dock';dock.hidden=true;dock.innerHTML='<video class="dg-call-dock-video" id="dgCallDockVideo" autoplay muted playsinline></video><div class="dg-call-dock-copy"><strong id="dgCallDockTitle">DANEGRAM call</strong><small id="dgCallDockStatus">Connected</small></div><button type="button" id="dgCallDockReturn" aria-label="Return to call">↗</button><button type="button" class="end" id="dgCallDockEnd" aria-label="End call">☎</button>';document.body.appendChild(dock);$('#dgCallDockReturn').onclick=dgRestoreCall;$('#dgCallDockEnd').onclick=()=>dgCleanupCall(true,'ended');return dock;}
@@ -1376,7 +1401,7 @@ async function startCall(kind){
   dgCall={id:call.id,peerName,avatarUrl:peerProfile?.avatar_url||'',kind,role:'caller',stream:null,pc:null,remoteStream:new MediaStream(),pendingCandidates:[],cleaning:false,facingMode:'user'};
   dgCallUi(kind,'Calling '+peerName,'Requesting microphone and camera');
   let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia(dgGetCallMediaConstraints(kind));}
+  try{stream=await dgAcquireCallStream(kind);}
   catch(e){await supabaseClient.rpc('danegram_update_call_status',{p_call_id:call.id,p_new_status:'failed'});closeModal();throw new Error('Microphone/camera permission was not granted: '+(e.message||'permission denied'));}
   await dgSetupPeerConnection(call.id,peerId,kind,'caller',stream);
   const localVideo=$('#dgLocalVideo');if(localVideo&&kind==='video')localVideo.srcObject=stream;
@@ -1404,7 +1429,7 @@ async function dgAcceptIncomingCall(call){
   const callerName=profiles?.display_name||profiles?.username||'DANEGRAM member';
   dgCall={id:full.id,peerName:callerName,kind:full.call_type,role:'callee',stream:null,pc:null,remoteStream:new MediaStream(),pendingCandidates:[],cleaning:false,facingMode:'user'};
   const {data:updated,error:updateError}=await supabaseClient.rpc('danegram_update_call_status',{p_call_id:full.id,p_new_status:'accepted'});if(updateError)throw updateError;
-  let stream;try{stream=await navigator.mediaDevices.getUserMedia(dgGetCallMediaConstraints(full.call_type));}catch(e){await supabaseClient.rpc('danegram_update_call_status',{p_call_id:full.id,p_new_status:'failed'});throw new Error('Microphone/camera permission was not granted: '+e.message);}
+  let stream;try{stream=await dgAcquireCallStream(full.call_type);}catch(e){await supabaseClient.rpc('danegram_update_call_status',{p_call_id:full.id,p_new_status:'failed'});throw new Error('Microphone/camera permission was not granted: '+e.message);}
   dgStopRingtone();dgCallUi(full.call_type,'Call with '+callerName,'Connecting…');
   await dgSetupPeerConnection(full.id,full.caller_id,full.call_type,'callee',stream);
   const localVideo=$('#dgLocalVideo');if(localVideo&&full.call_type==='video')localVideo.srcObject=stream;
@@ -1425,7 +1450,7 @@ async function dgOfferVoicemail(call){
  record.onclick=async()=>{
   record.disabled=true;
   try{
-   stream=await navigator.mediaDevices.getUserMedia({audio:true});
+   stream=await dgAcquireAudioStream();
    const mime=['audio/webm;codecs=opus','audio/ogg;codecs=opus','audio/mp4'].find(x=>MediaRecorder.isTypeSupported(x))||'';
    recorder=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);chunks=[];started=Date.now();
    recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
@@ -1880,7 +1905,7 @@ async function startVoiceRecording(){
  if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==='undefined'){alert('Voice recording is not supported in this browser. Use the latest Chrome browser over HTTPS.');return;}
  try{
   dgVoiceDraftBlob=null;dgAudioChunks=[];dgVoiceElapsed=0;dgVoiceDiscard=false;
-  dgRecordingStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+  dgRecordingStream=await dgAcquireAudioStream();
   let options={};if(MediaRecorder.isTypeSupported('audio/webm;codecs=opus'))options.mimeType='audio/webm;codecs=opus';else if(MediaRecorder.isTypeSupported('audio/webm'))options.mimeType='audio/webm';
   dgMediaRecorder=new MediaRecorder(dgRecordingStream,options);dgVoiceDraftMime=dgMediaRecorder.mimeType||'audio/webm';dgVoiceSegmentStarted=Date.now();
   dgMediaRecorder.ondataavailable=e=>{if(e.data?.size)dgAudioChunks.push(e.data)};
