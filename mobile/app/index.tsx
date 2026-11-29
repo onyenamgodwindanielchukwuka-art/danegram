@@ -104,6 +104,9 @@ export default function HomeScreen() {
             <Pressable style={styles.secondaryButton} onPress={() => router.push('/messages')}>
               <Text style={styles.secondaryButtonText}>Open Messages</Text>
             </Pressable>
+            <Pressable style={styles.secondaryButton} onPress={() => router.push('/danegram-ai')}>
+              <Text style={styles.secondaryButtonText}>Ask DANEGRAM AI</Text>
+            </Pressable>
             <Pressable style={styles.secondaryButton} onPress={() => router.push('/call-history')}>
               <Text style={styles.secondaryButtonText}>Calls & Voice Messages</Text>
             </Pressable>
