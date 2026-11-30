@@ -11,6 +11,7 @@ import {
   View
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../src/lib/supabase';
 import { readOfflineRecord, saveOfflineRecord } from '../src/lib/offline';
 
@@ -38,9 +39,11 @@ export default function FeedScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [offlineCopy, setOfflineCopy] = useState(false);
 
   const loadFeed = useCallback(async () => {
     setError('');
+    setOfflineCopy(false);
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) { setError('Please sign in again.'); setLoading(false); setRefreshing(false); return; }
     const accountId = auth.user.id;
@@ -55,6 +58,7 @@ export default function FeedScreen() {
       if (cached) {
         setPosts(cached);
         setProfiles({});
+        setOfflineCopy(true);
         setError('Offline copy · text and metadata only. Refresh and media require internet.');
       } else {
         setError(postsError.message);
@@ -69,6 +73,7 @@ export default function FeedScreen() {
     const safeRows = rows.map(post => ({ ...post, media_url: null }));
     await saveOfflineRecord(accountId, 'feed', safeRows);
     setPosts(rows);
+    setOfflineCopy(false);
     const userIds = [...new Set(rows.map((post) => post.user_id).filter(Boolean))];
     if (userIds.length) {
       const { data: profileRows, error: profileError } = await supabase
@@ -85,7 +90,13 @@ export default function FeedScreen() {
     setRefreshing(false);
   }, []);
 
-  useEffect(() => { loadFeed(); }, [loadFeed]);
+  useEffect(() => {
+    loadFeed();
+    const unsubscribe = NetInfo.addEventListener(state => {
+      if (state.isConnected && state.isInternetReachable !== false) loadFeed();
+    });
+    return unsubscribe;
+  }, [loadFeed]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
@@ -123,6 +134,7 @@ export default function FeedScreen() {
         <Text style={styles.brand}>DANEGRAM</Text>
         <Pressable onPress={onRefresh}><Text style={styles.refresh}>Refresh</Text></Pressable>
       </View>
+      {offlineCopy && <View style={styles.offlineBanner}><Text style={styles.offlineText}>Saved offline · showing cached text and metadata</Text></View>}
       {loading ? <View style={styles.center}><ActivityIndicator size="large" color="#2449c7" /></View> :
         <FlatList
           data={posts}
@@ -141,6 +153,8 @@ export default function FeedScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f4f6fb' },
+  offlineBanner: { padding: 9, backgroundColor: '#fff4d6', alignItems: 'center' },
+  offlineText: { color: '#76520b', fontSize: 12, fontWeight: '700' },
   header: { minHeight: 58, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e7eaf2' },
   back: { color: '#2449c7', fontWeight: '700', fontSize: 15 },
   brand: { color: '#2449c7', fontWeight: '900', letterSpacing: 1, fontSize: 18 },
