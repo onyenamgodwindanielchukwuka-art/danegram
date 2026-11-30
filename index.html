@@ -1207,6 +1207,12 @@ async function loadSupabaseSdk(){
   }
   return false;
 }
+// Register the offline app-shell worker independently of push-notification support.
+// This is intentionally fire-and-forget so it never blocks first paint or sign-in.
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js', { scope: '/' })
+    .catch(error => console.warn('DANEGRAM offline shell registration failed:', error.message));
+}
 const SUPABASE_SDK_READY = await loadSupabaseSdk();
 window.addEventListener('error', event => console.error('DANEGRAM interface error:', event.message));
 window.addEventListener('unhandledrejection', event => console.error('DANEGRAM background error:', event.reason));
@@ -1746,12 +1752,12 @@ function dgShowMessageToast(message,conversationId){const old=document.getElemen
 let dgServiceWorkerRegistration=null;
 function dgBase64UrlToBytes(value){const pad='='.repeat((4-value.length%4)%4),base=(value+pad).replace(/-/g,'+').replace(/_/g,'/'),raw=atob(base);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)));}
 async function dgRegisterServiceWorker(){
- if(!('serviceWorker'in navigator)||!('PushManager'in window))throw new Error('This browser does not support background push. Install DANEGRAM from a supported browser or use the native app.');
+ if(!('serviceWorker'in navigator))throw new Error('This browser does not support service workers. Install DANEGRAM from a supported browser or use the native app.');
  dgServiceWorkerRegistration=await navigator.serviceWorker.register('/sw.js',{scope:'/'});
  await navigator.serviceWorker.ready;return dgServiceWorkerRegistration;
 }
 async function dgEnableNotifications(){
- if(!('Notification'in window)){alert('This browser does not support web notifications.');return false;}
+ if(!('Notification'in window)||!('PushManager'in window)){alert('This browser does not support web push notifications. Offline app-shell support may still be available.');return false;}
  try{
   const permission=await Notification.requestPermission();if(permission!=='granted')return false;
   const reg=await dgRegisterServiceWorker();
