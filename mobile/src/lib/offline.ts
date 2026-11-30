@@ -56,6 +56,13 @@ async function database() {
           cached_at INTEGER NOT NULL,
           PRIMARY KEY (account_id, conversation_id)
         );
+        CREATE TABLE IF NOT EXISTS cached_records (
+          account_id TEXT NOT NULL,
+          record_key TEXT NOT NULL,
+          payload TEXT NOT NULL,
+          cached_at INTEGER NOT NULL,
+          PRIMARY KEY (account_id, record_key)
+        );
       `);
       return db;
     })().catch((error) => { databasePromise = null; throw error; });
@@ -189,5 +196,26 @@ export async function removePendingTextMessage(accountId: string, clientMessageI
 export async function clearAccountOfflineData(accountId: string) {
   if (!accountId) return;
   const db = await database();
-  await db.withTransactionAsync(async () => { await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM pending_text_messages WHERE account_id = ?', accountId); });
+  await db.withTransactionAsync(async () => { await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_records WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM pending_text_messages WHERE account_id = ?', accountId); });
+}
+
+export async function saveOfflineRecord<T>(accountId: string, recordKey: string, value: T) {
+  if (!accountId || !recordKey) return;
+  const db = await database();
+  await db.runAsync(
+    `INSERT OR REPLACE INTO cached_records (account_id, record_key, payload, cached_at)
+     VALUES (?, ?, ?, ?)`,
+    accountId, recordKey, JSON.stringify(value), Date.now(),
+  );
+}
+
+export async function readOfflineRecord<T>(accountId: string, recordKey: string): Promise<T | null> {
+  if (!accountId || !recordKey) return null;
+  const db = await database();
+  const row = await db.getFirstAsync<{ payload: string }>(
+    'SELECT payload FROM cached_records WHERE account_id = ? AND record_key = ?',
+    accountId, recordKey,
+  );
+  if (!row?.payload) return null;
+  try { return JSON.parse(row.payload) as T; } catch { return null; }
 }
