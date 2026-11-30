@@ -1256,11 +1256,10 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 @media(max-width:380px){.topbar .searchbox{max-width:36vw!important;min-width:78px!important}}
 
 /* Discover content filters */
-.dg-discover-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 1px 12px;margin:0 0 4px;scrollbar-width:none}
-.dg-discover-filters::-webkit-scrollbar{display:none}
+.dg-discover-filters{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;padding:2px 1px 12px;margin:0 0 4px}
 .dg-discover-filters button{flex:0 0 auto;border:1px solid #d6e8f8;background:#fff;color:#31516f;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:750;white-space:nowrap}
 .dg-discover-filters button.active{background:#e2f3ff;border-color:#087cf0;color:#075fc4;box-shadow:0 2px 8px #087cf01a}
-@media(max-width:760px){.dg-discover-filters{margin-inline:0;padding-bottom:10px}.dg-discover-filters button{padding:9px 13px;font-size:12px}}
+@media(max-width:760px){.dg-discover-filters{margin-inline:0;padding-bottom:10px;gap:7px}.dg-discover-filters button{padding:9px 13px;font-size:12px}}
 </style>
 <script>
 (async function(){
