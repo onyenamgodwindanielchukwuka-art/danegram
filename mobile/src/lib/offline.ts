@@ -1,5 +1,7 @@
 import * as SQLite from 'expo-sqlite';
 
+export type OfflineConversation = { id: string; title: string | null; is_group: boolean; created_at: string | null };
+
 export type OfflineMessage = {
   id: string;
   conversation_id: string;
@@ -31,6 +33,15 @@ async function database() {
         );
         CREATE INDEX IF NOT EXISTS cached_messages_recent
           ON cached_messages(account_id, conversation_id, created_at);
+        CREATE TABLE IF NOT EXISTS cached_conversations (
+          account_id TEXT NOT NULL,
+          conversation_id TEXT NOT NULL,
+          title TEXT,
+          is_group INTEGER NOT NULL DEFAULT 0,
+          created_at TEXT,
+          cached_at INTEGER NOT NULL,
+          PRIMARY KEY (account_id, conversation_id)
+        );
       `);
       return db;
     })().catch((error) => { databasePromise = null; throw error; });
@@ -85,8 +96,34 @@ export async function readConversationSnapshot(accountId: string, conversationId
   );
 }
 
+export async function saveConversationList(accountId: string, conversations: OfflineConversation[]) {
+  if (!accountId) return;
+  const db = await database();
+  await db.withTransactionAsync(async () => {
+    await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId);
+    for (const item of conversations) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO cached_conversations
+         (account_id, conversation_id, title, is_group, created_at, cached_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        accountId, item.id, item.title, item.is_group ? 1 : 0, item.created_at, Date.now(),
+      );
+    }
+  });
+}
+
+export async function readConversationList(accountId: string) {
+  const db = await database();
+  return db.getAllAsync<OfflineConversation>(
+    `SELECT conversation_id AS id, title, is_group, created_at
+     FROM cached_conversations WHERE account_id = ?
+     ORDER BY created_at DESC LIMIT 200`,
+    accountId,
+  );
+}
+
 export async function clearAccountOfflineData(accountId: string) {
   if (!accountId) return;
   const db = await database();
-  await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId);
+  await db.withTransactionAsync(async () => { await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId); });
 }
