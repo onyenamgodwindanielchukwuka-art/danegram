@@ -2616,7 +2616,8 @@ async function loadLiveNotifications(){
  }catch(cacheError){console.warn('DANEGRAM notification first paint unavailable:',cacheError.message);}
  status.textContent=status.textContent==='Saved copy · refreshing notifications…'?status.textContent:'Loading…';
  try{
-  const {data,error}=await supabaseClient.from('notifications').select('id,user_id,actor_id,notification_type,content,is_read,created_at,read_at,destination_type,destination_id').eq('user_id',myId()).order('created_at',{ascending:false}).limit(100);
+  const notificationRequest=supabaseClient.from('notifications').select('id,user_id,actor_id,notification_type,content,is_read,created_at,read_at,destination_type,destination_id').eq('user_id',myId()).order('created_at',{ascending:false}).limit(100);
+  const {data,error}=await Promise.race([notificationRequest,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Notifications request timed out')),8000))]);
   if(error)throw error;
   const rows=data||[];const actorIds=[...new Set(rows.map(n=>n.actor_id).filter(Boolean))];let actors=new Map();
   if(actorIds.length){const {data:profiles,error:pe}=await supabaseClient.from('profiles').select('id,display_name,username').in('id',actorIds);if(!pe)actors=new Map((profiles||[]).map(p=>[p.id,p.display_name||p.username||'DANEGRAM member']));}
@@ -3762,7 +3763,11 @@ async function publishPost(){
 async function loadSharedPosts(){
  if(!currentSession || !user){posts=[];window.dgOfflineFeedStale=false;return}
  if(!supabaseClient || !navigator.onLine){if(!await dgOfflineRestoreFeed())posts=[];return}
- const {data,error}=await supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,created_at').order('created_at',{ascending:false}).range(0,feedLimit-1);
+ const feedRequest=supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,created_at').order('created_at',{ascending:false}).range(0,feedLimit-1);
+ let feedResult;
+ try{feedResult=await Promise.race([feedRequest,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Feed request timed out')),8000))]);}
+ catch(timeoutError){console.warn('DANEGRAM feed refresh:',timeoutError.message);if(!await dgOfflineRestoreFeed())posts=[];return;}
+ const {data,error}=feedResult;
  if(error){console.error('DANEGRAM feed load:',error.message);if(!await dgOfflineRestoreFeed())posts=[];return}
  const rows=data||[],postIds=rows.map(row=>row.id);feedHasMore=rows.length===feedLimit;
  let reactions=[],commentRows=[],commentReactions=[];
