@@ -20,6 +20,16 @@ export default function ChatScreen(){
    const fresh=(data||[]) as Message[];setRows(fresh);setOfflineCopy(false);
    void saveConversationSnapshot(auth.user.id,id,fresh.map(m=>({id:m.id,conversation_id:id,sender_id:m.sender_id,content:m.content,media_type:m.media_type,created_at:m.created_at,deleted_for_everyone_at:m.deleted_for_everyone_at}))).catch(cacheError=>console.warn('DANEGRAM offline message cache:',cacheError));
   }
+  const queued=await readPendingTextMessages(auth.user.id).catch(()=>[]);
+  const forThisChat=queued.filter(item=>item.conversationId===id);
+  setPendingCount(queued.length);
+  if(forThisChat.length){
+   setRows(current=>{
+    const ids=new Set(current.map(message=>message.id));
+    const additions=forThisChat.filter(item=>!ids.has(item.clientMessageId)).map(item=>({id:item.clientMessageId,sender_id:item.senderId,content:item.content,media_url:null,media_type:null,created_at:item.createdAt}));
+    return [...current,...additions].sort((a,b)=>String(a.created_at||'').localeCompare(String(b.created_at||'')));
+   });
+  }
   setLoading(false);setRefreshing(false);
  },[id]);
  useEffect(()=>{load();},[load]);
