@@ -2,14 +2,24 @@ import { useCallback,useEffect,useState } from 'react';
 import { ActivityIndicator,Alert,FlatList,Pressable,RefreshControl,SafeAreaView,StyleSheet,Text,View } from 'react-native';
 import { useLocalSearchParams,useRouter } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
+import { readConversationSnapshot, saveConversationSnapshot } from '../../src/lib/offline';
 type Message={id:string;sender_id:string;content:string|null;media_url:string|null;media_type:string|null;created_at:string|null;deleted_for_everyone_at?:string|null};
 export default function ChatScreen(){
  const {id}=useLocalSearchParams<{id:string}>();const router=useRouter();
- const [rows,setRows]=useState<Message[]>([]);const [userId,setUserId]=useState('');const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);const [error,setError]=useState('');
+ const [rows,setRows]=useState<Message[]>([]);const [userId,setUserId]=useState('');const [loading,setLoading]=useState(true);const [refreshing,setRefreshing]=useState(false);const [error,setError]=useState('');const [offlineCopy,setOfflineCopy]=useState(false);
  const load=useCallback(async()=>{
   setError('');const {data:auth}=await supabase.auth.getUser();if(!auth.user){setError('Please sign in again.');setLoading(false);setRefreshing(false);return;}setUserId(auth.user.id);
   const {data,error:qErr}=await supabase.from('messages').select('id,sender_id,content,media_url,media_type,created_at,deleted_for_everyone_at').eq('conversation_id',id).order('created_at',{ascending:true}).limit(100);
-  if(qErr){setError(qErr.message);setRows([]);}else setRows((data||[]) as Message[]);
+  if(qErr){
+   try{
+    const cached=await readConversationSnapshot(auth.user.id,id);
+    if(cached.length){setRows(cached.map(m=>({...m,media_url:null})) as Message[]);setOfflineCopy(true);setError('Offline copy · saved messages only. Attachments and live receipts need internet.');}
+    else {setError('Messages unavailable: '+qErr.message);setRows([]);}
+   }catch(cacheError){setError('Messages unavailable: '+qErr.message);setRows([]);}
+  }else{
+   const fresh=(data||[]) as Message[];setRows(fresh);setOfflineCopy(false);
+   void saveConversationSnapshot(auth.user.id,id,fresh.map(m=>({id:m.id,conversation_id:id,sender_id:m.sender_id,content:m.content,media_type:m.media_type,created_at:m.created_at,deleted_for_everyone_at:m.deleted_for_everyone_at}))).catch(cacheError=>console.warn('DANEGRAM offline message cache:',cacheError));
+  }
   setLoading(false);setRefreshing(false);
  },[id]);
  useEffect(()=>{load();},[load]);
@@ -36,7 +46,7 @@ export default function ChatScreen(){
    <Text style={styles.time}>{m.created_at?new Date(m.created_at).toLocaleTimeString():''} · Hold to delete</Text>
   </Pressable>;
  };
- return <SafeAreaView style={styles.safe}><View style={styles.header}><Pressable onPress={()=>router.back()}><Text style={styles.link}>‹ Back</Text></Pressable><Text style={styles.title}>Conversation</Text><Pressable onPress={()=>{setRefreshing(true);load();}}><Text style={styles.link}>Refresh</Text></Pressable></View>
+ return <SafeAreaView style={styles.safe}><View style={styles.header}><Pressable onPress={()=>router.back()}><Text style={styles.link}>‹ Back</Text></Pressable><Text style={styles.title}>{offlineCopy?'Conversation · Offline':'Conversation'}</Text><Pressable onPress={()=>{setRefreshing(true);load();}}><Text style={styles.link}>Refresh</Text></Pressable></View>
  {loading?<View style={styles.center}><ActivityIndicator size="large" color="#2449c7"/></View>:<FlatList data={rows} keyExtractor={m=>m.id} renderItem={render} contentContainerStyle={styles.list} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={()=>{setRefreshing(true);load();}}/>} ListEmptyComponent={<Text style={styles.empty}>{error||'No messages yet.'}</Text>}/>}
  </SafeAreaView>;
 }
