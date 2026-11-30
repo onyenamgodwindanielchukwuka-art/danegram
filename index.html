@@ -2604,7 +2604,17 @@ async function loadLiveNotifications(){
   }catch(cacheError){status.textContent='Offline notifications are unavailable on this device yet.';list.innerHTML='';}
   return;
  }
- status.textContent='Loading…';
+ // Paint the last successful notification snapshot first, even while online.
+ // A slow or stalled network request must not leave the Alerts screen blank.
+ try{
+  const cached=await dgOfflineGetSnapshot('notifications:'+myId());
+  if(cached?.accountId===myId()&&Array.isArray(cached.value)){
+   const savedRows=cached.value;
+   status.textContent='Saved copy · refreshing notifications…';
+   list.innerHTML=savedRows.map(n=>{const label=dgNotificationLabel(n,n.actor_name);return '<div class="contact dg-notification-item" style="display:block;width:100%;text-align:left;padding:13px;border-bottom:1px solid var(--line);color:inherit"><span style="display:flex;align-items:flex-start;gap:9px"><span aria-hidden="true">'+(n.is_read?'🔔':'🔵')+'</span><span style="flex:1"><strong>'+safe(n.actor_name||'DANEGRAM')+'</strong><span style="display:block">'+safe(label)+'</span><small class="muted">'+(n.created_at?new Date(n.created_at).toLocaleString():'')+'</small></span></span></div>';}).join('');
+  }
+ }catch(cacheError){console.warn('DANEGRAM notification first paint unavailable:',cacheError.message);}
+ status.textContent=status.textContent==='Saved copy · refreshing notifications…'?status.textContent:'Loading…';
  try{
   const {data,error}=await supabaseClient.from('notifications').select('id,user_id,actor_id,notification_type,content,is_read,created_at,read_at,destination_type,destination_id').eq('user_id',myId()).order('created_at',{ascending:false}).limit(100);
   if(error)throw error;
