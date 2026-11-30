@@ -10,7 +10,7 @@ This is a separate native Android/iOS foundation. It does not replace the live w
 - Authenticated feed reading from the existing `posts` and `profiles` tables, governed by their current RLS policies.
 - Personal notifications inbox with owner-scoped reads and mark-as-read updates.
 - Native conversation list and chat history with long-press **Delete for me** and sender-only **Delete for everyone** (60-hour window).
-- Offline-first native messaging foundation using Expo SQLite: account-scoped cached conversation lists, up to 200 text-only messages per conversation, and a durable outgoing text-message queue that retries when the app returns to the foreground. Attachment URLs and call media are never stored in the local message snapshot.
+- Offline-first native messaging foundation using Expo SQLite: account-scoped cached conversation lists, up to 200 text-only messages per conversation, and a durable outgoing text-message queue that retries when the app returns to the foreground or when React Native NetInfo reports that internet connectivity has returned. Offline retries pause while disconnected. Attachment URLs and call media are never stored in the local message snapshot.
 - Outgoing retries use a client-generated UUID idempotency key. Apply `supabase/migrations/202611300001_offline_message_idempotency.sql` to the existing Supabase project before enabling delivery; without that migration, queued messages remain saved locally and the server retry is rejected.
 - Call history and voicemail controls for **Delete for me** and participant-authorized **Delete for both sides**.
 - No service-role key, Paystack secret, VAPID private key, or other server secret is bundled in the app.
