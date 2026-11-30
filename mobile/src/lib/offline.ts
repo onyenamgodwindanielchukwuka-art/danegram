@@ -2,6 +2,8 @@ import * as SQLite from 'expo-sqlite';
 
 export type OfflineConversation = { id: string; title: string | null; is_group: boolean; created_at: string | null };
 
+export type PendingTextMessage = { clientMessageId: string; accountId: string; conversationId: string; senderId: string; content: string; createdAt: string; };
+
 export type OfflineMessage = {
   id: string;
   conversation_id: string;
@@ -33,6 +35,18 @@ async function database() {
         );
         CREATE INDEX IF NOT EXISTS cached_messages_recent
           ON cached_messages(account_id, conversation_id, created_at);
+        CREATE TABLE IF NOT EXISTS pending_text_messages (
+          client_message_id TEXT PRIMARY KEY,
+          account_id TEXT NOT NULL,
+          conversation_id TEXT NOT NULL,
+          sender_id TEXT NOT NULL,
+          content TEXT NOT NULL,
+          created_at TEXT NOT NULL,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          last_error TEXT
+        );
+        CREATE INDEX IF NOT EXISTS pending_text_messages_account_created
+          ON pending_text_messages(account_id, created_at);
         CREATE TABLE IF NOT EXISTS cached_conversations (
           account_id TEXT NOT NULL,
           conversation_id TEXT NOT NULL,
@@ -122,8 +136,58 @@ export async function readConversationList(accountId: string) {
   );
 }
 
+export function createClientMessageId() {
+  // UUID v4 shape generated locally; server uniqueness makes retries idempotent.
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = Math.floor(Math.random() * 16);
+    return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
+  });
+}
+
+export async function enqueueTextMessage(message: PendingTextMessage) {
+  if (!message.accountId || !message.conversationId || !message.senderId || !message.content.trim()) {
+    throw new Error('A signed-in account, conversation and message text are required.');
+  }
+  const db = await database();
+  await db.runAsync(
+    `INSERT OR IGNORE INTO pending_text_messages
+     (client_message_id, account_id, conversation_id, sender_id, content, created_at)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    message.clientMessageId, message.accountId, message.conversationId,
+    message.senderId, message.content.trim(), message.createdAt,
+  );
+}
+
+export async function readPendingTextMessages(accountId: string) {
+  const db = await database();
+  return db.getAllAsync<PendingTextMessage & { attempts: number }>(
+    `SELECT client_message_id AS clientMessageId, account_id AS accountId,
+            conversation_id AS conversationId, sender_id AS senderId,
+            content, created_at AS createdAt, attempts
+     FROM pending_text_messages WHERE account_id = ?
+     ORDER BY created_at ASC LIMIT 100`,
+    accountId,
+  );
+}
+
+export async function markPendingTextAttempt(clientMessageId: string, error: string | null) {
+  const db = await database();
+  await db.runAsync(
+    'UPDATE pending_text_messages SET attempts = attempts + 1, last_error = ? WHERE client_message_id = ?',
+    error, clientMessageId,
+  );
+}
+
+export async function removePendingTextMessage(accountId: string, clientMessageId: string) {
+  const db = await database();
+  await db.runAsync(
+    'DELETE FROM pending_text_messages WHERE account_id = ? AND client_message_id = ?',
+    accountId, clientMessageId,
+  );
+}
+
 export async function clearAccountOfflineData(accountId: string) {
   if (!accountId) return;
   const db = await database();
-  await db.withTransactionAsync(async () => { await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId); });
+  await db.withTransactionAsync(async () => { await db.runAsync('DELETE FROM cached_messages WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM cached_conversations WHERE account_id = ?', accountId); await db.runAsync('DELETE FROM pending_text_messages WHERE account_id = ?', accountId); });
 }
