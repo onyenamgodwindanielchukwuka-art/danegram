@@ -10,6 +10,7 @@ This is a separate native Android/iOS foundation. It does not replace the live w
 - Authenticated feed reading from the existing `posts` and `profiles` tables, governed by their current RLS policies.
 - Personal notifications inbox with owner-scoped reads and mark-as-read updates.
 - Native conversation list and chat history with long-press **Delete for me** and sender-only **Delete for everyone** (60-hour window).
+- Initial offline-first native messaging foundation using Expo SQLite: account-scoped cached conversation lists and up to 200 text-only messages per conversation, restored when network requests fail. Attachment URLs and call media are never stored in the local message snapshot.
 - Call history and voicemail controls for **Delete for me** and participant-authorized **Delete for both sides**.
 - No service-role key, Paystack secret, VAPID private key, or other server secret is bundled in the app.
 - Existing website, database and Edge Functions remain the source of truth.
@@ -32,7 +33,7 @@ This starter intentionally has no EAS project UUID yet. Once the Expo account/pr
 - `preview`: internal QA distribution.
 - `production`: store build, only after device testing, security review, app identifiers and store metadata are approved.
 
-The current application is an early foundation, not a completed social-network app. Feed reading, profile editing, text-post creation, personal notifications, chat-history deletion controls and call/voicemail-history deletion controls are present in the mobile branch. The shared chat-deletion database migration has been applied to the existing production Supabase project, and the authenticated `danegram-delete-chat-media` Edge Function is deployed with JWT verification to remove voicemail/message attachments from the `danegram-media` bucket. These deletion flows still require two-account and physical-device QA, including verification of actual object removal. Media uploads, story creation/viewing, sending new messages and voice notes, live call UI, groups, creator tools, marketplace, booking, wallet and verification still need staged integration and device testing.
+The current application is an early foundation, not a completed social-network app. Feed reading, profile editing, text-post creation, personal notifications, chat-history deletion controls and call/voicemail-history deletion controls are present in the mobile branch. The shared chat-deletion database migration has been applied to the existing production Supabase project, and the authenticated `danegram-delete-chat-media` Edge Function is deployed with JWT verification to remove voicemail/message attachments from the `danegram-media` bucket. These deletion flows still require two-account and physical-device QA, including verification of actual object removal. Offline native cache behavior still needs airplane-mode and account-switch QA on physical Android and iOS devices. Durable outgoing message queue and idempotent retry are not enabled in the native app yet. Media uploads, story creation/viewing, sending new messages and voice notes, live call UI, groups, creator tools, marketplace, booking, wallet and verification still need staged integration and device testing.
 
 ## Before store release
 
