@@ -2043,6 +2043,14 @@ async function loadChats(){
    }
   }catch(cacheError){console.warn('DANEGRAM inbox cache unavailable:',cacheError);}
  }
+ if(!navigator.onLine){
+  if(Array.isArray(window.dgConversations)&&window.dgConversations.length){
+   const cached=window.dgConversations;
+   list.innerHTML=cached.map((c,i)=>`<button type="button" class="dg-conversation ${c.unreadCount?'dg-unread':''}" data-open-chat="${c.id}"><span class="dg-conversation-avatar ${i%2?'alt':''}">${safe(c.initials||'D')}</span><span class="dg-conversation-copy"><span class="dg-conversation-name">${safe(c.label)}</span><span class="dg-conversation-preview">${safe(c.preview)}</span></span><span class="dg-conversation-meta"><time class="dg-conversation-time">${c.lastAt?new Date(c.lastAt).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):''}</time></span></button>`).join('');
+   list.querySelectorAll('[data-open-chat]').forEach(button=>button.onclick=()=>openChat(button.dataset.openChat));
+  }else list.innerHTML='<div class="dg-empty">No saved conversations on this device yet. Connect once and open your inbox to save it for offline use.</div>';
+  return;
+ }
  dgInboxLoadInFlight=true;
  try{
   const {data:mine,error}=await supabaseClient.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',myId());
@@ -2575,6 +2583,17 @@ async function dgOpenNotification(n){
 async function loadLiveNotifications(){
  const status=$('#notificationStatus'),list=$('#notificationList');if(!status||!list)return;
  if(!myId()){status.textContent='Log in to view notifications.';list.innerHTML='';return;}
+ if(!navigator.onLine){
+  try{
+   const cached=await dgOfflineGetSnapshot('notifications:'+myId());
+   if(cached?.accountId===myId()&&Array.isArray(cached.value)){
+    const rows=cached.value;
+    status.textContent='Offline copy · '+rows.length+' saved notification(s). Actions require internet.';
+    list.innerHTML=rows.map(n=>{const label=dgNotificationLabel(n,n.actor_name);return '<div class="contact dg-notification-item" style="display:block;width:100%;text-align:left;padding:13px;border-bottom:1px solid var(--line);color:inherit"><span style="display:flex;align-items:flex-start;gap:9px"><span aria-hidden="true">'+(n.is_read?'🔔':'🔵')+'</span><span style="flex:1"><strong>'+safe(n.actor_name||'DANEGRAM')+'</strong><span style="display:block">'+safe(label)+'</span><small class="muted">'+(n.created_at?new Date(n.created_at).toLocaleString():'')+'</small></span></span></div>';}).join('');
+   }else{status.textContent='No saved notifications on this device yet. Connect once and open Alerts to save them.';list.innerHTML='';}
+  }catch(cacheError){status.textContent='Offline notifications are unavailable on this device yet.';list.innerHTML='';}
+  return;
+ }
  status.textContent='Loading…';
  try{
   const {data,error}=await supabaseClient.from('notifications').select('id,user_id,actor_id,notification_type,content,is_read,created_at,read_at,destination_type,destination_id').eq('user_id',myId()).order('created_at',{ascending:false}).limit(100);
@@ -4215,7 +4234,7 @@ async function syncMemberProfile(authUser){
    }catch(cacheError){console.warn('DANEGRAM offline profile restore:',cacheError.message);}
    if(!profile)console.warn('DANEGRAM profile lookup:',readError.message);
  }else if(profile){
-   const safeProfile={id:profile.id,username:profile.username||'',display_name:profile.display_name||'',bio:profile.bio||'',is_private:!!profile.is_private};
+   const safeProfile={id:authUser.id,username:profile.username||'',display_name:profile.display_name||'',bio:profile.bio||'',is_private:!!profile.is_private};
    void dgOfflinePutSnapshot('profile:'+authUser.id,safeProfile).catch(cacheError=>console.warn('DANEGRAM offline profile save:',cacheError.message));
  }
  const fallbackUsername=('member_'+authUser.id.replace(/-/g,'').slice(0,10)).toLowerCase();
