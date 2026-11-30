@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../src/lib/supabase';
+import { readOfflineRecord, saveOfflineRecord } from '../src/lib/offline';
 
 type Post = {
   id: string;
@@ -40,6 +41,9 @@ export default function FeedScreen() {
 
   const loadFeed = useCallback(async () => {
     setError('');
+    const { data: auth } = await supabase.auth.getUser();
+    if (!auth.user) { setError('Please sign in again.'); setLoading(false); setRefreshing(false); return; }
+    const accountId = auth.user.id;
     const { data, error: postsError } = await supabase
       .from('posts')
       .select('id,user_id,content,media_url,media_type,visibility,created_at')
@@ -47,14 +51,23 @@ export default function FeedScreen() {
       .limit(30);
 
     if (postsError) {
-      setError(postsError.message);
-      setPosts([]);
+      const cached = await readOfflineRecord<Post[]>(accountId, 'feed');
+      if (cached) {
+        setPosts(cached);
+        setProfiles({});
+        setError('Offline copy · text and metadata only. Refresh and media require internet.');
+      } else {
+        setError(postsError.message);
+        setPosts([]);
+      }
       setLoading(false);
       setRefreshing(false);
       return;
     }
 
     const rows = (data || []) as Post[];
+    const safeRows = rows.map(post => ({ ...post, media_url: null }));
+    await saveOfflineRecord(accountId, 'feed', safeRows);
     setPosts(rows);
     const userIds = [...new Set(rows.map((post) => post.user_id).filter(Boolean))];
     if (userIds.length) {
