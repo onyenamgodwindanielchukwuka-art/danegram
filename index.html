@@ -1287,7 +1287,7 @@ async function dgShowPostReactions(postId){
  $('#dgReactionPeopleList')?.querySelectorAll('[data-open-profile]').forEach(button=>button.addEventListener('click',()=>{const id=button.dataset.openProfile;closeModal();if(id)dgOpenMemberProfile(id);}));
 }
 function getSortedFeedPosts(){const list=[...posts];if(feedSort==='oldest')list.sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));else if(feedSort==='popular')list.sort((a,b)=>(b.likes||0)-(a.likes||0)||new Date(b.createdAt||0)-new Date(a.createdAt||0));else list.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));return list}
-function homePage(){return `<section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div>${getSortedFeedPosts().map(postCard).join('')||'<div class="card empty">No posts to show yet. Be the first to share something.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
+function homePage(){return ` ${window.dgOfflineFeedStale?'<div class="card" role="status" style="padding:10px 14px;border-left:4px solid #d69e2e">You are offline. Showing your saved feed from this device; posts and reactions may be out of date.</div>':''}<section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div>${getSortedFeedPosts().map(postCard).join('')||'<div class="card empty">No posts to show yet. Be the first to share something.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
 
 function groupsPage(){
  return `<div class="section-heading">Groups & Communities</div>
@@ -1744,7 +1744,66 @@ function dgStopIncomingCalls(){
 let activeConversationId=null, chatChannel=null, inboxChannel=null, notificationChannel=null, chatBusy=false;
 let dgChatFetchInFlight=false,dgChatFetchAgain=false,dgChatPollTimer=null,dgInboxPollTimer=null;
 let dgMediaRecorder=null,dgAudioChunks=[],dgRecordingStream=null,dgRecordingStartedAt=0,dgRecordingTimer=null,dgVoiceDraftBlob=null,dgVoiceDraftMime="audio/webm",dgVoiceDiscard=false,dgVoiceElapsed=0,dgVoiceSegmentStarted=0,dgVoiceClockTimer=null;
+
 const myId=()=>currentSession?.user?.id||user?.id;
+
+// DANEGRAM's account-scoped IndexedDB snapshot store. Only explicitly approved
+// read-only feed snapshots are persisted here; wallet/payment data is excluded.
+let dgOfflineDbPromise=null;
+function dgOfflineDb(){
+ if(!('indexedDB'in window))return Promise.reject(new Error('IndexedDB is unavailable'));
+ if(dgOfflineDbPromise)return dgOfflineDbPromise;
+ dgOfflineDbPromise=new Promise((resolve,reject)=>{
+  const request=indexedDB.open('danegram-offline-v1',1);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'key'});};
+  request.onsuccess=()=>resolve(request.result);
+  request.onerror=()=>{dgOfflineDbPromise=null;reject(request.error||new Error('Could not open offline storage'));};
+  request.onblocked=()=>{dgOfflineDbPromise=null;reject(new Error('Offline storage upgrade is blocked by another open tab'));};
+ });
+ return dgOfflineDbPromise;
+}
+async function dgOfflinePutSnapshot(key,value){
+ const db=await dgOfflineDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('snapshots','readwrite');
+  tx.objectStore('snapshots').put({key,accountId:myId(),savedAt:Date.now(),value});
+  tx.oncomplete=()=>resolve(true);tx.onerror=()=>reject(tx.error||new Error('Offline snapshot write failed'));tx.onabort=()=>reject(tx.error||new Error('Offline snapshot write aborted'));
+ });
+}
+async function dgOfflineGetSnapshot(key){
+ const db=await dgOfflineDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('snapshots','readonly'),request=tx.objectStore('snapshots').get(key);
+  request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Offline snapshot read failed'));
+ });
+}
+async function dgOfflineDeleteSnapshot(key){
+ try{
+  const db=await dgOfflineDb();
+  await new Promise((resolve,reject)=>{
+   const tx=db.transaction('snapshots','readwrite');tx.objectStore('snapshots').delete(key);
+   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error);
+  });
+ }catch(error){console.warn('DANEGRAM offline snapshot cleanup:',error.message);}
+}
+function dgOfflineFeedCopy(items){
+ const cleanComment=c=>({...c,avatarUrl:'',reactionPeople:(c.reactionPeople||[]).map(person=>({...person,avatarUrl:''})),replies:(c.replies||[]).map(cleanComment)});
+ return (items||[]).map(post=>({...post,avatarUrl:'',media:'',reactionPeople:(post.reactionPeople||[]).map(person=>({...person,avatarUrl:''})),comments:(post.comments||[]).map(cleanComment)}));
+}
+async function dgOfflineRestoreFeed(){
+ if(!myId())return false;
+ try{
+  const record=await dgOfflineGetSnapshot('feed:'+myId());
+  if(!record||record.accountId!==myId()||Date.now()-record.savedAt>7*24*60*60*1000||!Array.isArray(record.value))return false;
+  posts=record.value;window.dgOfflineFeedStale=true;return true;
+ }catch(error){console.warn('DANEGRAM offline feed cache unavailable:',error.message);return false;}
+}
+async function dgOfflineSaveFeed(){
+ if(!myId()||!Array.isArray(posts))return;
+ try{await dgOfflinePutSnapshot('feed:'+myId(),dgOfflineFeedCopy(posts));}
+ catch(error){console.warn('DANEGRAM could not save the offline feed:',error.message);}
+}
+
 const dgSoundKey='danegram_message_sound';
 function dgSoundEnabled(){return localStorage.getItem(dgSoundKey)!=='off'}
 function dgPlayMessageSound(){if(!dgSoundEnabled())return;try{const Ctx=window.AudioContext||window.webkitAudioContext;if(!Ctx)return;const ctx=new Ctx();const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(880,ctx.currentTime);osc.frequency.setValueAtTime(660,ctx.currentTime+.11);gain.gain.setValueAtTime(.0001,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.13,ctx.currentTime+.025);gain.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.24);osc.connect(gain);gain.connect(ctx.destination);osc.start();osc.stop(ctx.currentTime+.25);osc.onended=()=>ctx.close()}catch(e){console.debug('Message sound unavailable',e)}}
@@ -3417,9 +3476,10 @@ async function publishPost(){
  }
 }
 async function loadSharedPosts(){
- if(!supabaseClient || !currentSession || !user){posts=[];return}
+ if(!currentSession || !user){posts=[];window.dgOfflineFeedStale=false;return}
+ if(!supabaseClient || !navigator.onLine){if(!await dgOfflineRestoreFeed())posts=[];return}
  const {data,error}=await supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,created_at').order('created_at',{ascending:false}).range(0,feedLimit-1);
- if(error){console.error('DANEGRAM feed load:',error.message);posts=[];return}
+ if(error){console.error('DANEGRAM feed load:',error.message);if(!await dgOfflineRestoreFeed())posts=[];return}
  const rows=data||[],postIds=rows.map(row=>row.id);feedHasMore=rows.length===feedLimit;
  let reactions=[],commentRows=[],commentReactions=[];
  if(postIds.length){
@@ -3470,6 +3530,8 @@ async function loadSharedPosts(){
   const countTree=list=>list.reduce((n,c)=>n+1+countTree(c.replies||[]),0);
   return {id:index+1,dbId:row.id,user_id:row.user_id,userId:row.user_id,createdAt:row.created_at||null,name:profile.display_name||profile.username||'DANEGRAM Member',avatarUrl:profile.avatarDisplay||'',initial:initials(profile.display_name||profile.username||'DANEGRAM Member'),time:date.toLocaleString(),text:row.content||'',likes:reaction.count,liked:reaction.liked,reactionPeople:reaction.people||[],comments:tree,commentCount:countTree(tree),media:mediaUrl,mediaPath:row.media_url||null,mediaType:row.media_type||'text'};
  }));
+ window.dgOfflineFeedStale=false;
+ void dgOfflineSaveFeed();
 }
 
 // Keep the home feed current through Supabase Realtime, with a quiet polling fallback.
@@ -4220,8 +4282,10 @@ function dgSwitchSavedAccount(email){closeModal();authForm('login',email)}
 async function dgLogOut(){
  if(!supabaseClient){alert('DANEGRAM sign-in service is unavailable. Refresh and try again.');return}
  if(!confirm('Log out of this DANEGRAM account on this device? Your saved account list will remain available.'))return;
+ const accountId=myId();
  const {error}=await supabaseClient.auth.signOut();
  if(error){alert('Could not log out: '+error.message);return}
+ if(accountId){await dgOfflineDeleteSnapshot('feed:'+accountId);try{localStorage.removeItem('danegram-inbox-v1-'+accountId)}catch{}}
  closeModal();
 }
 function dgOpenAllFeaturesMenu(){
@@ -4258,6 +4322,8 @@ $('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventD
 document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.postProfile;if(id)dgOpenMemberProfile(id);else alert('This post does not include a member profile ID.');}));
 $('#reportHelp').onclick=()=>openModal('Safety & reporting',`<p>Report impersonation, harassment, scams, harmful content or suspicious accounts.</p><div class="field"><label>What would you like to report?</label><select><option>Impersonation</option><option>Harassment or bullying</option><option>Scam or fraud</option><option>Harmful content</option><option>Other safety concern</option></select></div><div class="field"><label>Details</label><textarea placeholder="Tell us what happened…"></textarea></div><div class="notice">Report submission and human review will be connected to the secure backend.</div><button class="primary full" onclick="closeModal()">Close preview</button>`);
 render();
+window.addEventListener('offline',()=>{if(currentPage==='home'){window.dgOfflineFeedStale=Array.isArray(posts)&&posts.length>0;render();}});
+window.addEventListener('online',()=>{if(currentSession&&user){if(currentPage==='home')loadSharedPosts().then(()=>render()).catch(error=>console.warn('DANEGRAM feed reconnect refresh:',error.message));ensureDgFeedRealtime();}});
 initializeSupabaseAuth();
 })().catch(error=>{console.error('DANEGRAM startup error:',error);document.body.classList.add('auth-required');const gate=document.querySelector('.auth-gate');if(gate){const note=document.createElement('p');note.className='auth-disclaimer';note.textContent='DANEGRAM could not finish loading. Please refresh and try again.';gate.querySelector('.auth-card')?.appendChild(note);}});
 
