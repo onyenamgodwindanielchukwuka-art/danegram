@@ -2008,7 +2008,7 @@ function setTopBadge(id,count){const el=document.getElementById(id);if(!el)retur
 async function refreshTopNotificationBadges(){
  if(!myId()||!supabaseClient){setTopBadge('messagesBadge',0);setTopBadge('alertsBadge',0);return;}
  try{
-  const {data:mine,error}=await supabaseClient.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',myId());if(error)throw error;
+  const {data:mine,error}=await dgOfflineNetworkTimeout(supabaseClient.from('conversation_members').select('conversation_id,last_read_at').eq('user_id',myId()));if(error)throw error;
   const ids=[...new Set((mine||[]).map(x=>x.conversation_id))];let unread=0;
   if(ids.length){const reads=new Map((mine||[]).map(x=>[x.conversation_id,x.last_read_at||'1970-01-01T00:00:00.000Z']));const {data:msgs,error:me}=await supabaseClient.from('messages').select('conversation_id,sender_id,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(1000);if(me)throw me;unread=(msgs||[]).filter(m=>m.sender_id!==myId()&&new Date(m.created_at)>new Date(reads.get(m.conversation_id)||0)).length;}
   setTopBadge('messagesBadge',unread);
@@ -2017,6 +2017,7 @@ async function refreshTopNotificationBadges(){
 }
 
 let dgInboxLoadInFlight=false;
+function dgOfflineNetworkTimeout(promise,ms=8000){return Promise.race([promise,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Network request timed out. Showing saved DANEGRAM data instead.')),ms))]);}
 async function loadChats(){
  const list=$('#conversationList'); if(!list)return;
  if(!myId()||!currentSession){list.innerHTML='<div class="dg-empty">Your secure sign-in session has expired. Please log in again to view your conversations.</div>';return}
@@ -2061,8 +2062,8 @@ async function loadChats(){
   // Fetch conversation metadata and participant IDs together instead of
   // waiting for one network round-trip before starting the other.
   const [conversationResult,memberResult]=await Promise.all([
-   supabaseClient.from('conversations').select('id,created_by,is_group,title,created_at').in('id',ids).order('created_at',{ascending:false}),
-   supabaseClient.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids)
+   dgOfflineNetworkTimeout(supabaseClient.from('conversations').select('id,created_by,is_group,title,created_at').in('id',ids).order('created_at',{ascending:false})),
+   dgOfflineNetworkTimeout(supabaseClient.from('conversation_members').select('conversation_id,user_id').in('conversation_id',ids))
   ]);
   if(conversationResult.error)throw conversationResult.error;
   if(memberResult.error)throw memberResult.error;
@@ -2070,8 +2071,8 @@ async function loadChats(){
   const others=[...new Set(members.filter(x=>x.user_id!==myId()).map(x=>x.user_id))];
   // Profiles and recent message previews are independent; start both now.
   const [profileResult,messageResult]=await Promise.all([
-   others.length?supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',others):Promise.resolve({data:[],error:null}),
-   supabaseClient.from('messages').select('conversation_id,sender_id,content,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250)
+   others.length?dgOfflineNetworkTimeout(supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',others)):Promise.resolve({data:[],error:null}),
+   dgOfflineNetworkTimeout(supabaseClient.from('messages').select('conversation_id,sender_id,content,created_at').in('conversation_id',ids).order('created_at',{ascending:false}).limit(250))
   ]);
   if(profileResult.error)throw profileResult.error;
   if(messageResult.error)throw messageResult.error;
