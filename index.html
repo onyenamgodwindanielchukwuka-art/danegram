@@ -2583,6 +2583,16 @@ async function dgOpenNotification(n){
 async function loadLiveNotifications(){
  const status=$('#notificationStatus'),list=$('#notificationList');if(!status||!list)return;
  if(!myId()){status.textContent='Log in to view notifications.';list.innerHTML='';return;}
+ // Cache-first: paint the last account-scoped notification snapshot before
+ // starting any Supabase request, so a stalled network cannot leave Loading…
+ try{
+  const first=await dgOfflineGetSnapshot('notifications:'+myId());
+  if(first?.accountId===myId()&&Array.isArray(first.value)){
+   const rows=first.value;
+   status.textContent='Saved offline copy · refreshing when connected…';
+   list.innerHTML=rows.map(n=>{const label=dgNotificationLabel(n,n.actor_name);return '<div class="contact dg-notification-item" style="display:block;width:100%;text-align:left;padding:13px;border-bottom:1px solid var(--line);color:inherit"><span style="display:flex;align-items:flex-start;gap:9px"><span aria-hidden="true">'+(n.is_read?'🔔':'🔵')+'</span><span style="flex:1"><strong>'+safe(n.actor_name||'DANEGRAM')+'</strong><span style="display:block">'+safe(label)+'</span><small class="muted">'+(n.created_at?new Date(n.created_at).toLocaleString():'')+'</small></span></span></div>';}).join('');
+  }
+ }catch(cacheError){console.warn('DANEGRAM notification cache-first read:',cacheError.message);}
  if(!navigator.onLine){
   try{
    const cached=await dgOfflineGetSnapshot('notifications:'+myId());
@@ -2861,10 +2871,25 @@ function dgProfileMarkup(profile){
  return `<div class="card"><div class="profile-cover" style="${coverUrl?`background-image:url('${safe(coverUrl)}');background-size:cover;background-position:center`:''}"></div><div class="profile-info">${avatar(displayName,'',avatarUrl)}<h2>${safe(displayName)}${own?premiumProfileMark():''}</h2><div class="muted">@${safe(profile.username||'danegrammember')}</div><p>${safe(bio)}</p><div class="profile-stats"><span><b id="dgPostCount">${postsForProfile.length}</b> posts</span><span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowing" style="background:none;border:0;padding:0;color:inherit;cursor:pointer"><b id="dgFollowingCount">—</b> following</button></span><span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowers" style="background:none;border:0;padding:0;color:inherit;cursor:pointer"><b id="dgFollowerCount">—</b> followers</button></span></div><div id="dgProfileActionArea" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>'}</div><div id="dgFollowRequestArea"></div></div></div><div class="section-heading">${own?'Your posts':safe(displayName)+"'s posts"}</div>${postsForProfile.map(postCard).join('')||`<div class="card empty">${own?'Your posts will appear here.':'No public posts to show yet.'}</div>`}`;
 }
 async function dgLoadProfileSummary(profileId){
- const {data,error}=await supabaseClient.rpc('danegram_get_follow_summary',{p_profile_id:profileId});
- if(error)throw error;
- const row=Array.isArray(data)?data[0]:data;
- if(!row)throw new Error('Profile follow information is unavailable.');
+ const cacheKey='profile-follow:'+profileId+':'+myId();
+ let row=null;
+ try{
+  if(!navigator.onLine)throw new Error('offline');
+  const result=await Promise.race([
+   supabaseClient.rpc('danegram_get_follow_summary',{p_profile_id:profileId}),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('Follow summary request timed out')),6500))
+  ]);
+  if(result.error)throw result.error;
+  row=Array.isArray(result.data)?result.data[0]:result.data;
+  if(!row)throw new Error('Profile follow information is unavailable.');
+  try{await dgOfflinePutSnapshot(cacheKey,{follower_count:Number(row.follower_count||0),following_count:Number(row.following_count||0),is_following:!!row.is_following,is_private:!!row.is_private,outgoing_request_status:row.outgoing_request_status||null});}catch(cacheError){console.warn('DANEGRAM follow summary cache save:',cacheError.message);}
+ }catch(error){
+  try{
+   const cached=await dgOfflineGetSnapshot(cacheKey);
+   if(cached?.accountId===myId()&&cached.value){row=cached.value;const area=$('#dgProfileActionArea');if(area)area.innerHTML='<span class="small muted">Saved profile information · follow actions need internet.</span>';}
+  }catch(cacheError){console.warn('DANEGRAM follow summary cache restore:',cacheError.message);}
+  if(!row)throw error;
+ }
  dgFollowSummary=row;
  const followers=$('#dgFollowerCount'),followingCount=$('#dgFollowingCount');
  const postCount=$('#dgPostCount');
