@@ -1801,6 +1801,41 @@ async function dgOfflineDeleteQueuedMessage(key){
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not remove sent message'));tx.onabort=()=>reject(tx.error||new Error('Queue update aborted'));
  });
 }
+async function dgOfflineSaveConversationMessages(conversationId,rows,names){
+ if(!myId()||!conversationId||!Array.isArray(rows))return;
+ // Keep only text and safe metadata. Never persist attachment paths, signed
+ // URLs, call media, voicemail URLs, or other private storage locations.
+ const safeRows=rows.slice(-200).map(m=>({
+  id:m.id,sender_id:m.sender_id,content:m.deleted_for_everyone_at?'This message was deleted':(m.content||''),
+  created_at:m.created_at,deleted_for_everyone_at:m.deleted_for_everyone_at||null,
+  reply_to_message_id:m.reply_to_message_id||null,media_type:m.media_type||null,
+  sender_name:names?.[m.sender_id]||'Member'
+ }));
+ try{await dgOfflinePutSnapshot('messages:'+myId()+':'+conversationId,safeRows);}
+ catch(error){console.warn('DANEGRAM message history cache:',error.message);}
+}
+async function dgOfflineRenderConversationMessages(conversationId,box=$('#chatMessages')){
+ if(!box||!myId())return false;
+ try{
+  const record=await dgOfflineGetSnapshot('messages:'+myId()+':'+conversationId);
+  if(!record||record.accountId!==myId()||!Array.isArray(record.value))return false;
+  box.replaceChildren();
+  const notice=document.createElement('div');notice.className='small muted';notice.setAttribute('role','status');
+  notice.textContent='Offline copy · previously loaded messages · attachments and live receipts are unavailable';
+  box.append(notice);
+  record.value.forEach(m=>{
+   const bubble=document.createElement('div');bubble.className='bubble'+(m.sender_id===myId()?' mine':'');
+   const sender=document.createElement('div');sender.className='dg-message-sender';const label=document.createElement('b');label.textContent=m.sender_id===myId()?'You':(m.sender_name||'Member');sender.append(label);
+   const body=document.createElement('div');body.textContent=m.content||({image:'Photo attachment',video:'Video attachment',audio:'Audio message'}[m.media_type]||'Message');
+   const meta=document.createElement('div');meta.className='dg-message-meta';const time=document.createElement('time');time.className='small muted';time.textContent=m.created_at?new Date(m.created_at).toLocaleString():'Saved message';meta.append(time);
+   const state=document.createElement('span');state.className='small muted';state.textContent='Saved on this device';meta.append(state);
+   bubble.append(sender,body,meta);box.append(bubble);
+  });
+  await dgRenderQueuedMessages(conversationId,box);
+  box.scrollTop=box.scrollHeight;
+  return true;
+ }catch(error){console.warn('DANEGRAM offline message history unavailable:',error.message);return false;}
+}
 async function dgRenderQueuedMessages(conversationId,box=$('#chatMessages')){
  if(!box||!myId())return;
  try{
@@ -2084,8 +2119,9 @@ async function dgFetchChatMessagesNow(){
  if(!activeConversationId)return;
  const initialBox=$('#chatMessages');
  if(!navigator.onLine||!supabaseClient){
-  if(initialBox)initialBox.textContent='You are offline. Previously loaded message history is not cached yet; messages you compose here can be queued safely.';
-  await dgRenderQueuedMessages(activeConversationId,initialBox);
+  const restored=await dgOfflineRenderConversationMessages(activeConversationId,initialBox);
+  if(!restored&&initialBox)initialBox.textContent='You are offline. Opened messages are not saved on this device yet; you can still compose text messages.';
+  if(!restored)await dgRenderQueuedMessages(activeConversationId,initialBox);
   return;
  }
  // Do not replace message DOM while a message options menu is open.
@@ -2098,6 +2134,9 @@ async function dgFetchChatMessagesNow(){
   if(error)throw error;
   // Fetch the newest 200 first, then display them oldest-to-newest like WhatsApp.
   const rows=(data||[]).slice().reverse();
+  // Persist this member's last 200 text/history records for quick offline reopen.
+  // Media URLs are intentionally excluded from the local snapshot.
+  const namesForCache={};(await Promise.resolve([]));
   const replyIds=[...new Set(rows.map(m=>m.reply_to_message_id).filter(Boolean))];
   let replyParents={};
   if(replyIds.length){
@@ -2118,6 +2157,7 @@ async function dgFetchChatMessagesNow(){
   // Basic names render immediately; photos can be resolved separately later.
   const senderProfiles=profileResult.data||[];
   senderProfiles.forEach(x=>{names[x.id]=x.display_name||x.username||'Member';senderAvatarUrls[x.id]='';});
+  void dgOfflineSaveConversationMessages(requestedConversationId,rows,names);
   const members=memberResult.data||[];
   const recipient=(members||[]).find(x=>x.user_id!==myId());
   const peerReadAt=recipient?.last_read_at?new Date(recipient.last_read_at).getTime():0;
@@ -2287,7 +2327,11 @@ async function dgFetchChatMessagesNow(){
   });
   box.querySelectorAll('audio[data-voicemail-id]').forEach(player=>player.addEventListener('play',async()=>{const id=player.dataset.voicemailId;const {error}=await supabaseClient.rpc('danegram_mark_voicemail_listened',{p_voicemail_id:id});if(error)console.warn('Could not mark voicemail listened:',error.message);else player.closest('.bubble')?.querySelector('.dg-voicemail-new')?.remove();},{once:true}));
   if(stickToBottom)box.scrollTop=box.scrollHeight;
- }catch(e){box.textContent='Could not load messages: '+chatError(e);await dgRenderQueuedMessages(requestedConversationId,box)}
+ }catch(e){
+  console.warn('DANEGRAM live chat load failed:',e);
+  const restored=await dgOfflineRenderConversationMessages(requestedConversationId,box);
+  if(!restored){box.textContent='Could not load messages: '+chatError(e);await dgRenderQueuedMessages(requestedConversationId,box);}
+ }
 }
 async function fetchChatMessages(){
  if(dgChatFetchInFlight){dgChatFetchAgain=true;return;}
