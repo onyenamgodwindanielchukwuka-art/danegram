@@ -104,7 +104,18 @@ footer{color:#8a8d91;font-size:12px;text-align:center;padding:12px}
 .top-actions{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important;}
 .top-actions .top-action-icon{display:inline-flex!important;align-items:center!important;justify-content:center!important;}
 .top-actions .top-action-icon svg{width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important;}
-.dg-compose{display:flex;align-items:center;gap:10px}.dg-compose-field{flex:1;min-width:0}.dg-compose-field input{width:100%;box-sizing:border-box}#chatAttachButton{order:0;flex:0 0 44px}#messageInput{order:1}#sendMessage{order:2;flex:0 0 44px}</style>
+.dg-compose{display:flex;align-items:center;gap:10px}.dg-compose-field{flex:1;min-width:0}.dg-compose-field input{width:100%;box-sizing:border-box}#chatAttachButton{order:0;flex:0 0 44px}#messageInput{order:1}#sendMessage{order:2;flex:0 0 44px}
+/* DANEGRAM approved global navigation system */
+.dg-primary-nav{background:#071a35!important;border-top:1px solid #1b4168!important;box-shadow:0 -8px 25px #03152b33!important;padding:6px max(10px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))!important;gap:5px!important}
+.dg-primary-nav button{color:#b8d1e8!important;border-radius:13px!important;min-height:55px!important;max-width:150px!important;background:transparent!important}
+.dg-primary-nav button small{color:inherit!important;font-size:10px!important;font-weight:750!important}
+.dg-primary-nav button>span{min-height:26px!important}
+.dg-primary-nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dg-primary-nav button.active{background:#123c68!important;color:#fff!important}
+.dg-primary-nav .dg-create-nav>span{width:34px;height:34px;border-radius:12px;background:linear-gradient(145deg,#087cf0,#12cfff);color:#fff;font-size:26px;line-height:1}
+@media(min-width:761px){.layout{grid-template-columns:245px minmax(0,760px) 270px!important;gap:20px!important}.leftcol{background:#fff;border:1px solid #e1edf6;border-radius:15px;padding:10px;box-shadow:0 2px 12px #0c37600a}.maincol{max-width:760px}.dg-primary-nav{display:none!important}}
+@media(max-width:760px){.topbar{background:linear-gradient(100deg,#071a35,#0a2b55)!important}.dg-primary-nav{display:flex!important}.dg-primary-nav button{max-width:none!important;min-width:0!important;flex:1!important}.dg-primary-nav .dg-create-nav>span{width:31px;height:31px}}
+</style>
 
 <style>
 /* DANEGRAM Premium visual system */
@@ -1076,22 +1087,22 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
  <div class="brand-area"><button type="button" class="brand-profile-btn" id="brandProfile" aria-label="Open your DANEGRAM profile"><span class="logo"><img src="danegram-app-icon.png" alt="DANEGRAM globe logo"></span><span class="brand-copy"><span class="brand">DANEGRAM</span></span></button><label class="searchbox">⌕ <input id="globalSearch" placeholder="Search DANEGRAM" aria-label="Search DANEGRAM"></label></div>
  <nav class="topnav" aria-label="Main navigation">
   <button class="active" data-page="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v10H3z"/></svg></button>
-  <button data-page="groups" title="Groups" aria-label="Groups"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M2.5 20c.4-3.5 2.5-5.5 6.5-5.5s6.1 2 6.5 5.5M16 5a3 3 0 0 1 0 6M17 15c2.8.5 4.3 2.2 4.5 5"/></svg></button>
+  <button data-page="messages" title="Connect" aria-label="Connect"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg></button>
  </nav>
  <div class="top-actions">
   <button class="circle-btn" id="createBtn" title="Create a post" aria-label="Create a post">＋</button>
+  <button class="circle-btn top-action-icon" id="dgDesktopHub" title="DANEGRAM Hub" aria-label="DANEGRAM Hub">▦</button>
   <button class="circle-btn top-action-icon" data-page="watch" title="DANEGRAM Watch" aria-label="DANEGRAM Watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5Z"/></svg></button>
   <button class="circle-btn top-action-icon" data-page="marketplace" title="Market" aria-label="Market"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 10h16M4 16h16M10 4v16M16 4v16"/></svg></button>
   <button class="circle-btn top-action-icon" id="settingsBtn" title="Settings and privacy" aria-label="Settings and privacy">⚙</button>
  </div>
 </header>
-<nav class="bottom-nav" aria-label="DANEGRAM navigation">
- <button data-page="home" title="Home" aria-label="Home"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.8 12 3l9 7.8v9.7h-6v-6h-6v6H3z"/></svg></span><small>Home</small></button>
- <button data-page="groups" title="Groups" aria-label="Groups"><span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c.4-3.6 2.5-5.5 6.5-5.5s6.1 1.9 6.5 5.5M16 5.2a3 3 0 0 1 0 5.8M17 14.8c2.8.4 4.3 2.1 4.5 5.2"/></svg></span><small>Groups</small></button>
- <button id="notifyBtn" title="Notifications" aria-label="Notifications"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><i class="badge" id="alertsBadge" hidden>0</i></span><small>Alerts</small></button>
- <button id="messengerBtn" title="Messages" aria-label="Messages"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><i class="badge" id="messagesBadge" hidden>0</i></span><small>Messages</small></button>
- <button id="accountBtn" title="Profile" aria-label="Profile"><span class="nav-profile-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c.5-4.2 3.2-6.5 8-6.5s7.5 2.3 8 6.5"/></svg></span><small>Profile</small></button>
- <button id="allFeaturesBtn" title="All features" aria-label="All features"><span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>More</small></button>
+<nav class="bottom-nav dg-primary-nav" aria-label="DANEGRAM primary navigation">
+ <button data-page="home" title="Discover" aria-label="Discover"><span><svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 11h5M10.5 8.5v5"/></svg></span><small>Discover</small></button>
+ <button id="messengerBtn" title="Connect" aria-label="Connect"><span><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg><i class="badge" id="messagesBadge" hidden>0</i></span><small>Connect</small></button>
+ <button id="dgMobileCreate" class="dg-create-nav" title="Create" aria-label="Create"><span>＋</span><small>Create</small></button>
+ <button data-page="watch" title="Watch" aria-label="Watch"><span><svg viewBox="0 0 24 24"><path d="M7 4.5 20 12 7 19.5Z"/></svg></span><small>Watch</small></button>
+ <button id="allFeaturesBtn" title="Hub" aria-label="Hub"><span><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><small>Hub</small></button>
 </nav>
 <div class="layout">
  <aside class="leftcol">
@@ -4239,6 +4250,8 @@ function go(p){if(['wallet','earnings'].includes(p)&&!dgCanUseWalletEarnings()){
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('#brandProfile')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
 $('#createBtn')?.addEventListener('click',()=>createPost());
+$('#dgMobileCreate')?.addEventListener('click',()=>createPost());
+$('#dgDesktopHub')?.addEventListener('click',dgOpenAllFeaturesMenu);
 $('#messengerBtn')?.addEventListener('click',()=>go('messages'));
 $('#notifyBtn')?.addEventListener('click',()=>go('notifications'));
 $('#accountBtn')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
