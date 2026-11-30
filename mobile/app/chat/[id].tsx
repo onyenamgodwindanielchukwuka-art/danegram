@@ -1,4 +1,5 @@
 import { useCallback,useEffect,useState } from 'react';
+import NetInfo from '@react-native-community/netinfo';
 import { ActivityIndicator,Alert,AppState,FlatList,Pressable,RefreshControl,SafeAreaView,StyleSheet,Text,TextInput,View } from 'react-native';
 import { useLocalSearchParams,useRouter } from 'expo-router';
 import { supabase } from '../../src/lib/supabase';
@@ -35,6 +36,8 @@ export default function ChatScreen(){
  useEffect(()=>{load();},[load]);
  const syncPending=useCallback(async()=>{
   if(!userId)return;
+  const connectivity=await NetInfo.fetch();
+  if(!connectivity.isConnected||connectivity.isInternetReachable===false)return;
   const pending=await readPendingTextMessages(userId).catch(()=>[]);
   setPendingCount(pending.length);
   for(const item of pending){
@@ -66,8 +69,11 @@ export default function ChatScreen(){
  },[draft,userId,sending,id,syncPending]);
  useEffect(()=>{if(userId)syncPending();},[userId,syncPending]);
  useEffect(()=>{
-  const sub=AppState.addEventListener('change',state=>{if(state==='active')syncPending();});
-  return ()=>sub.remove();
+  const appStateSub=AppState.addEventListener('change',state=>{if(state==='active')syncPending();});
+  const netInfoUnsubscribe=NetInfo.addEventListener(state=>{
+   if(state.isConnected&&state.isInternetReachable!==false)syncPending();
+  });
+  return ()=>{appStateSub.remove();netInfoUnsubscribe();};
  },[syncPending]);
 
  const act=(m:Message)=>{
