@@ -3800,10 +3800,16 @@ function dgAdminControlCenterPage(){
 async function loadDgAdminWithdrawals(){
  const box=$('#dgAdminWithdrawalList'),status=$('#dgAdminWithdrawalStatus');
  if(!box)return;
- if(status)status.textContent='Loading withdrawal requests…';
+ if(status)status.textContent='Connecting to secure withdrawal service…';
+ box.innerHTML='<div class="dg-money-empty">Contacting secure service…</div>';
  try{
-  const {data,error}=await supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'list_withdrawals'}});
-  if(error)throw error;if(data?.error)throw new Error(data.error);
+  if(!supabaseClient?.functions)throw new Error('DANEGRAM secure connection is not ready. Please sign in again and refresh.');
+  const request=supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'list_withdrawals'}});
+  const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('The withdrawal service did not respond within 15 seconds. Please refresh and try again.')),15000));
+  const {data,error}=await Promise.race([request,timeout]);
+  if(error)throw new Error(error.message||'Secure withdrawal service request failed.');
+  if(data?.error)throw new Error(data.error);
+  if(!data||!Array.isArray(data.requests))throw new Error('The withdrawal service returned an unexpected response.');
   const rows=Array.isArray(data?.requests)?data.requests:[];
   box.innerHTML=rows.length?rows.map(x=>{
    const bank=x.payout_method||{};
@@ -3826,7 +3832,7 @@ async function loadDgAdminWithdrawals(){
    try{const {data,error}=await supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'reject_withdrawal',withdrawal_id:id,reason:reason.trim()}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadDgAdminWithdrawals();}
    catch(e){alert(e.message||'Could not reject withdrawal.');btn.disabled=false;}
   }));
- }catch(e){console.error('Admin withdrawal queue:',e);if(status)status.textContent='Withdrawal queue unavailable: '+(e.message||'Access denied');box.innerHTML='<div class="dg-money-error">Could not load member withdrawal requests.</div>';}
+ }catch(e){console.error('Admin withdrawal queue:',e);const message=e?.message||'Access denied';if(status)status.textContent='Withdrawal queue unavailable: '+message;box.innerHTML='<div class="dg-money-error">Could not load member withdrawal requests.<br><small>'+safe(message)+'</small></div>';}
 }
 async function startPremiumCheckout(){
   if(!supabaseClient){alert('DANEGRAM sign-in service is unavailable. Refresh and try again.');return}
