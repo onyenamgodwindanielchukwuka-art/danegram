@@ -2898,6 +2898,11 @@ async function dgLoadProfileSummary(profileId){
  if(followingCount)followingCount.textContent=Number(row.following_count||0).toLocaleString();
  const area=$('#dgProfileActionArea'),requests=$('#dgFollowRequestArea');
  if(!area)return;
+ if(!navigator.onLine){
+  area.innerHTML='<span class="small muted">Saved profile information · follow and message actions require internet.</span>';
+  if(requests)requests.innerHTML='';
+  return;
+ }
  const own=profileId===myId();
  if(own){area.innerHTML='<button class="primary" id="editProfile">Edit profile</button>';$('#editProfile')?.addEventListener('click',editProfile);return;}
  let button='';
