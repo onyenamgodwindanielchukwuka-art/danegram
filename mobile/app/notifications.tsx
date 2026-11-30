@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../src/lib/supabase';
+import { readOfflineRecord, saveOfflineRecord } from '../src/lib/offline';
 
 type Notice = {
   id: string;
@@ -48,10 +49,13 @@ export default function NotificationsScreen() {
       .order('created_at', { ascending: false })
       .limit(50);
     if (queryError) {
-      setError(queryError.message);
-      setItems([]);
+      const cached=await readOfflineRecord<Notice[]>(auth.user.id,'notifications');
+      if(cached){setItems(cached);setError('Offline copy · notification actions require internet.');}
+      else {setError(queryError.message);setItems([]);}
     } else {
-      setItems((data || []) as Notice[]);
+      const rows=(data||[]) as Notice[];
+      setItems(rows);
+      void saveOfflineRecord(auth.user.id,'notifications',rows.map(({id,user_id,actor_id,notification_type,content,is_read,created_at})=>({id,user_id,actor_id,notification_type,content,is_read,created_at,destination_type:null,destination_id:null})));
     }
     setLoading(false);
     setRefreshing(false);
