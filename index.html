@@ -1801,6 +1801,21 @@ async function dgOfflineDeleteQueuedMessage(key){
   tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not remove sent message'));tx.onabort=()=>reject(tx.error||new Error('Queue update aborted'));
  });
 }
+// Cache only public discovery/catalog data. Never persist orders, bookings,
+// payment fields, private memberships, signed media URLs, or notification payloads.
+async function dgOfflineSavePublicModule(key,rows){
+ if(!myId()||!Array.isArray(rows))return;
+ try{await dgOfflinePutSnapshot('public-module:'+myId()+':'+key,rows);}
+ catch(error){console.warn('DANEGRAM public module cache:',error.message);}
+}
+async function dgOfflineRestorePublicModule(key){
+ if(!myId())return null;
+ try{
+  const record=await dgOfflineGetSnapshot('public-module:'+myId()+':'+key);
+  if(!record||record.accountId!==myId()||!Array.isArray(record.value))return null;
+  return record.value;
+ }catch(error){console.warn('DANEGRAM public module cache restore:',error.message);return null;}
+}
 async function dgOfflineSaveConversationMessages(conversationId,rows,names){
  if(!myId()||!conversationId||!Array.isArray(rows))return;
  // Keep only text and safe metadata. Never persist attachment paths, signed
@@ -2977,28 +2992,70 @@ function dgBookingPage(){return `<div class="section-heading">Booking Manager</d
 function dgGroupsPage(){return `<div class="section-heading">Groups & Communities</div><div class="dg-group-banner"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Find your people</b><div class="small muted">Join communities, share posts and connect around interests.</div></div><button class="primary" id="dgCreateGroup">＋ Create group</button></div><div class="dg-module-toolbar"><input id="dgGroupSearch" placeholder="Search groups by name or category…"></div></div><div id="dgGroupsList"><div class="dg-module-empty">Loading communities…</div></div>`}
 function dgGroupRoomPage(){const g=dgCommunityRows.find(x=>String(x.id)===String(activeGroup));if(!g)return `<div class="card empty">This group could not be found. <button class="secondary" id="dgBackGroups">Back to groups</button></div>`;return `<div class="card right-card"><div class="group-room-head"><div><div class="section-heading" style="margin:0">${safe(g.name)}</div><div class="small muted">${safe(g.category||'General')} · ${Number(g.member_count||0)} members</div></div><button class="secondary" id="dgBackGroups">← All groups</button></div><p>${safe(g.description||'A DANEGRAM community.')}</p><div id="dgGroupMembership"></div></div><div class="card composer"><div class="field"><textarea id="dgGroupPostText" maxlength="5000" placeholder="Share something with this group…"></textarea></div><button class="primary" id="dgPublishGroupPost">Publish to group</button></div><div id="dgGroupPosts"><div class="dg-module-empty">Loading group posts…</div></div>`}
 async function dgLoadMarketplace(){
- if(!supabaseClient||!myId())return;
- const [{data:list,error:e1},{data:orders,error:e2}]=await Promise.all([
-  supabaseClient.from('dg_marketplace_listings').select('id,seller_id,title,description,category,price,currency,image_url,status,created_at').eq('status','active').order('created_at',{ascending:false}).limit(100),
-  supabaseClient.from('dg_marketplace_orders').select('id,listing_id,buyer_id,seller_id,quantity,total_amount,currency,status,payment_status,payment_order_id,delivery_method,delivery_address,buyer_note,tracking_provider,tracking_code,delivery_note,paid_at,dispatched_at,ready_for_pickup_at,received_at,completed_at,created_at').or(`buyer_id.eq.${myId()},seller_id.eq.${myId()}`).order('created_at',{ascending:false}).limit(50)
- ]);
- if(e1)throw e1;if(e2)throw e2;dgMarketplaceRows=list||[];dgMyOrders=orders||[];
+ if(!myId())return;
+ if(!supabaseClient||!navigator.onLine){
+  const saved=await dgOfflineRestorePublicModule('marketplace');
+  if(saved){dgMarketplaceRows=saved;window.dgOfflineModulesStale=true;}
+  return;
+ }
+ try{
+  const [{data:list,error:e1},{data:orders,error:e2}]=await Promise.all([
+   supabaseClient.from('dg_marketplace_listings').select('id,seller_id,title,description,category,price,currency,status,created_at').eq('status','active').order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('dg_marketplace_orders').select('id,listing_id,buyer_id,seller_id,quantity,total_amount,currency,status,payment_status,payment_order_id,delivery_method,delivery_address,buyer_note,tracking_provider,tracking_code,delivery_note,paid_at,dispatched_at,ready_for_pickup_at,received_at,completed_at,created_at').or(`buyer_id.eq.${myId()},seller_id.eq.${myId()}`).order('created_at',{ascending:false}).limit(50)
+  ]);
+  if(e1)throw e1;if(e2)throw e2;
+  dgMarketplaceRows=list||[];dgMyOrders=orders||[];
+  // Only public listing text and price metadata are cached; image URLs and orders are excluded.
+  void dgOfflineSavePublicModule('marketplace',dgMarketplaceRows.map(({image_url,...item})=>item));
+  window.dgOfflineModulesStale=false;
+ }catch(error){
+  const saved=await dgOfflineRestorePublicModule('marketplace');
+  if(saved){dgMarketplaceRows=saved;window.dgOfflineModulesStale=true;console.warn('DANEGRAM marketplace is showing saved public listings:',error.message);return;}
+  throw error;
+ }
 }
 async function dgLoadBookings(){
- if(!supabaseClient||!myId())return;
- const [{data:services,error:e1},{data:bookings,error:e2}]=await Promise.all([
-  supabaseClient.from('dg_booking_services').select('id,provider_id,title,description,category,price,currency,duration_minutes,is_active,created_at').eq('is_active',true).order('created_at',{ascending:false}).limit(100),
-  supabaseClient.from('dg_bookings').select('id,service_id,provider_id,customer_id,starts_at,ends_at,notes,status,price,currency,payment_status,payment_order_id,paid_at,created_at').or(`customer_id.eq.${myId()},provider_id.eq.${myId()}`).order('starts_at',{ascending:false}).limit(100)
- ]);
- if(e1)throw e1;if(e2)throw e2;dgBookingServices=services||[];dgMyBookings=bookings||[];
+ if(!myId())return;
+ if(!supabaseClient||!navigator.onLine){
+  const saved=await dgOfflineRestorePublicModule('booking-services');
+  if(saved){dgBookingServices=saved;window.dgOfflineModulesStale=true;}
+  return;
+ }
+ try{
+  const [{data:services,error:e1},{data:bookings,error:e2}]=await Promise.all([
+   supabaseClient.from('dg_booking_services').select('id,provider_id,title,description,category,price,currency,duration_minutes,is_active,created_at').eq('is_active',true).order('created_at',{ascending:false}).limit(100),
+   supabaseClient.from('dg_bookings').select('id,service_id,provider_id,customer_id,starts_at,ends_at,notes,status,price,currency,payment_status,payment_order_id,paid_at,created_at').or(`customer_id.eq.${myId()},provider_id.eq.${myId()}`).order('starts_at',{ascending:false}).limit(100)
+  ]);
+  if(e1)throw e1;if(e2)throw e2;
+  dgBookingServices=services||[];dgMyBookings=bookings||[];
+  void dgOfflineSavePublicModule('booking-services',dgBookingServices);
+  window.dgOfflineModulesStale=false;
+ }catch(error){
+  const saved=await dgOfflineRestorePublicModule('booking-services');
+  if(saved){dgBookingServices=saved;window.dgOfflineModulesStale=true;console.warn('DANEGRAM booking services are showing saved public catalog:',error.message);return;}
+  throw error;
+ }
 }
 async function dgLoadGroups(){
- if(!supabaseClient||!myId())return;
- const {data:groupsData,error}=await supabaseClient.from('dg_groups').select('id,creator_id,name,description,category,visibility,created_at,dg_group_members(count)').order('created_at',{ascending:false}).limit(100);
- if(error)throw error;
- const {data:mine,error:mineError}=await supabaseClient.from('dg_group_members').select('group_id,role').eq('user_id',myId());if(mineError)throw mineError;
- const mineMap=new Map((mine||[]).map(x=>[String(x.group_id),x.role]));
- dgCommunityRows=(groupsData||[]).map(g=>({...g,joined:mineMap.has(String(g.id)),member_count:Number(g.dg_group_members?.[0]?.count||0)}));
+ if(!myId())return;
+ if(!supabaseClient||!navigator.onLine){
+  const saved=await dgOfflineRestorePublicModule('groups');
+  if(saved){dgCommunityRows=saved;window.dgOfflineModulesStale=true;}
+  return;
+ }
+ try{
+  const {data:groupsData,error}=await supabaseClient.from('dg_groups').select('id,creator_id,name,description,category,visibility,created_at,dg_group_members(count)').eq('visibility','public').order('created_at',{ascending:false}).limit(100);
+  if(error)throw error;
+  const {data:mine,error:mineError}=await supabaseClient.from('dg_group_members').select('group_id,role').eq('user_id',myId());if(mineError)throw mineError;
+  const mineMap=new Map((mine||[]).map(x=>[String(x.group_id),x.role]));
+  dgCommunityRows=(groupsData||[]).map(g=>({...g,joined:mineMap.has(String(g.id)),member_count:Number(g.dg_group_members?.[0]?.count||0)}));
+  void dgOfflineSavePublicModule('groups',dgCommunityRows.map(({joined,...g})=>({...g,joined:false})));
+  window.dgOfflineModulesStale=false;
+ }catch(error){
+  const saved=await dgOfflineRestorePublicModule('groups');
+  if(saved){dgCommunityRows=saved;window.dgOfflineModulesStale=true;console.warn('DANEGRAM groups are showing saved public communities:',error.message);return;}
+  throw error;
+ }
 }
 function dgMarketplaceMedia(value){
  if(!value)return[];
