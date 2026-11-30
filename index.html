@@ -2082,6 +2082,12 @@ async function dgResolveChatMediaUrl(path){
 var dgVoiceReleasePending=false,dgVoiceCancelPending=false,dgVoiceLocked=false,dgVoiceAutoSendOnFinish=false,dgVoiceStarting=false,dgVoiceReleasedDuringStartup=false;
 async function dgFetchChatMessagesNow(){
  if(!activeConversationId)return;
+ const initialBox=$('#chatMessages');
+ if(!navigator.onLine||!supabaseClient){
+  if(initialBox)initialBox.textContent='You are offline. Previously loaded message history is not cached yet; messages you compose here can be queued safely.';
+  await dgRenderQueuedMessages(activeConversationId,initialBox);
+  return;
+ }
  // Do not replace message DOM while a message options menu is open.
  // This prevents mobile polling from closing or clipping the menu mid-tap.
  if($('#chatMessages')?.querySelector('.dg-delete-menu[open]'))return;
@@ -2281,7 +2287,7 @@ async function dgFetchChatMessagesNow(){
   });
   box.querySelectorAll('audio[data-voicemail-id]').forEach(player=>player.addEventListener('play',async()=>{const id=player.dataset.voicemailId;const {error}=await supabaseClient.rpc('danegram_mark_voicemail_listened',{p_voicemail_id:id});if(error)console.warn('Could not mark voicemail listened:',error.message);else player.closest('.bubble')?.querySelector('.dg-voicemail-new')?.remove();},{once:true}));
   if(stickToBottom)box.scrollTop=box.scrollHeight;
- }catch(e){box.textContent='Could not load messages: '+chatError(e)}
+ }catch(e){box.textContent='Could not load messages: '+chatError(e);await dgRenderQueuedMessages(requestedConversationId,box)}
 }
 async function fetchChatMessages(){
  if(dgChatFetchInFlight){dgChatFetchAgain=true;return;}
@@ -2311,6 +2317,7 @@ function dgStartMessagingRefresh(){
 document.addEventListener('visibilitychange',()=>{
  if(document.visibilityState==='hidden')dgStopRingtone();else if(document.querySelector('#dgAcceptCall'))dgStartRingtone('incoming');else if(dgCall?.role==='caller'&&!dgCall?.startedAt)dgStartRingtone('outgoing');
  if(document.visibilityState==='visible'&&currentPage==='messages'){
+  void dgFlushMessageOutbox();
   ensureDgInboxRealtime();
   if(activeConversationId)fetchChatMessages();else loadChats();
   refreshTopNotificationBadges();
@@ -2318,6 +2325,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 window.addEventListener('focus',()=>{
  if(currentPage==='messages'&&document.visibilityState==='visible'){
+  void dgFlushMessageOutbox();
   ensureDgInboxRealtime();
   if(activeConversationId)fetchChatMessages();else loadChats();
  }
