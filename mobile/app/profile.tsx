@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../src/lib/supabase';
+import { readOfflineRecord, saveOfflineRecord } from '../src/lib/offline';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -20,14 +21,22 @@ export default function ProfileScreen() {
     if(!auth.user){setMessage('Please sign in again.');setLoading(false);return;}
     setUserId(auth.user.id);
     const {data,error}=await supabase.from('profiles').select('username,display_name,bio,avatar_url,is_private').eq('id',auth.user.id).maybeSingle();
-    if(error)setMessage(error.message);
-    if(data){setUsername(data.username||'');setDisplayName(data.display_name||'');setBio(data.bio||'');setAvatar(data.avatar_url||'');setIsPrivate(!!data.is_private);}
+    if(error){
+      const cached=await readOfflineRecord<{username:string;display_name:string;bio:string;is_private:boolean}>(auth.user.id,'profile');
+      if(cached){setUsername(cached.username);setDisplayName(cached.display_name);setBio(cached.bio);setIsPrivate(cached.is_private);setAvatar('');setMessage('Offline copy · profile editing requires internet.');}
+      else setMessage(error.message);
+    }
+    if(data){
+      setUsername(data.username||'');setDisplayName(data.display_name||'');setBio(data.bio||'');setAvatar(data.avatar_url||'');setIsPrivate(!!data.is_private);
+      void saveOfflineRecord(auth.user.id,'profile',{username:data.username||'',display_name:data.display_name||'',bio:data.bio||'',is_private:!!data.is_private});
+    }
     setLoading(false);
   },[]);
   useEffect(()=>{load();},[load]);
 
   const save=async()=>{
     if(!userId)return;
+    if(!navigator.onLine){setMessage('You are offline. Profile changes need an internet connection.');return;}
     setSaving(true);setMessage('');
     const {error}=await supabase.from('profiles').update({
       username:username.trim()||null,
