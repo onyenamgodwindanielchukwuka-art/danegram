@@ -1194,6 +1194,37 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 .dg-password-toggle svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 .dg-turnstile-help{font-size:12px;color:#65676b;text-align:center;margin:4px 0 10px}
+
+/* DANEGRAM unified application shell — desktop, tablet and phone */
+:root{--blue:#087cf0!important;--blue2:#075fc4!important;--bg:#f7fbff!important;--card:#fff!important;--text:#10243d!important;--muted:#60758c!important;--line:#d7e9fa!important;--soft:#e2f3ff!important;--shadow:0 3px 16px rgba(7,42,82,.07)!important;--radius:15px!important}
+html,body{background:#f7fbff!important;color:#10243d!important}
+.topbar{background:linear-gradient(100deg,#071a35,#0a2b55)!important;color:#fff!important;border-bottom:1px solid #174675!important;box-shadow:0 5px 18px #06152f22!important}
+.topbar .brand{color:#fff!important;-webkit-text-fill-color:#fff!important}
+.topbar .logo{background:linear-gradient(135deg,#087cf0,#12cfff)!important;box-shadow:0 0 0 3px #12cfff24}
+.topbar .searchbox{background:#12385f!important;border:1px solid #24537d!important;color:#bdeaff!important}
+.topbar .searchbox input{color:#fff!important}
+.topbar .searchbox input::placeholder{color:#b5cce0!important}
+.topbar .topnav button{color:#b9d4eb!important}
+.topbar .topnav button.active,.topbar .topnav button:hover{color:#fff!important;background:#174675!important}
+.topbar .topnav button.active:after{background:linear-gradient(90deg,#087cf0,#12cfff)!important}
+.topbar .circle-btn{background:#12385f!important;color:#e7f7ff!important;border:1px solid #24537d!important}
+.topbar .circle-btn:hover{background:#174675!important}
+.layout{max-width:1500px!important;grid-template-columns:250px minmax(0,760px) 280px!important;gap:20px!important;margin:20px auto!important}
+.leftcol,.rightcol{top:86px!important}
+.leftcol{padding:10px!important;background:#fff!important;border:1px solid #e1edf7!important;border-radius:16px!important;box-shadow:0 3px 16px #072a5209!important}
+.rightcol .card,.leftcol .card{border:1px solid #e1edf7!important;box-shadow:0 3px 16px #072a5209!important}
+.sideitem{border-radius:11px!important;color:#244562!important;min-height:42px}
+.sideitem:hover{background:#eaf5ff!important;color:#087cf0!important}
+.side-title{color:#52718f!important;font-size:11px!important;letter-spacing:1px!important;text-transform:uppercase!important}
+.side-section{border-color:#e1edf7!important}
+.card,.post,.feed-card{border:1px solid #e5eff8!important;box-shadow:0 3px 16px rgba(7,42,82,.055)!important;border-radius:15px!important}
+.maincol{min-width:0!important}
+.primary{background:linear-gradient(110deg,#087cf0,#12cfff)!important;border-radius:10px!important}
+.secondary{border-radius:10px!important}
+.bottom-nav.dg-primary-nav{background:#071a35!important;border-top:1px solid #1b4168!important}
+@media(min-width:761px){.dg-primary-nav{display:none!important}.layout{grid-template-columns:250px minmax(0,760px) 280px!important}}
+@media(max-width:760px){.topbar{min-height:62px!important;padding:7px 12px!important;gap:8px!important}.brand-area{min-width:0!important;flex:1!important}.brand-area .searchbox{max-width:44vw!important;min-width:90px!important}.topnav{display:none!important}.top-actions{min-width:0!important}.top-actions #createBtn{display:none!important}.top-actions #dgDesktopHub{display:none!important}.layout{display:block!important;margin:10px auto 88px!important;padding:0 10px!important}.leftcol,.rightcol{display:none!important}.maincol{width:100%!important}.card,.post{margin-bottom:12px!important}.dg-primary-nav{display:flex!important}}
+@media(max-width:380px){.brand{font-size:19px!important}.brand-area .searchbox{max-width:39vw!important}.topbar{padding-inline:8px!important}}
 </style>
 <script>
 (async function(){
