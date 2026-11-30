@@ -3,6 +3,13 @@
  * Supabase responses, messages, wallet data, payment responses, or user media.
  */
 const SHELL_CACHE = 'danegram-shell-v1';
+const VENDOR_CACHE = 'danegram-vendor-v1';
+// The app dynamically loads Supabase JS from these exact CDN URLs. Cache only
+// these approved public SDK assets so an offline session can initialize the UI.
+const VENDOR_URLS = [
+  'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2',
+  'https://unpkg.com/@supabase/supabase-js@2'
+];
 const SHELL_URLS = [
   '/',
   '/manifest.webmanifest',
@@ -16,6 +23,12 @@ self.addEventListener('install', event => {
     const cache = await caches.open(SHELL_CACHE);
     // Cache each public shell resource independently so one missing icon does
     // not prevent installation of the offline application shell.
+    await Promise.allSettled(VENDOR_URLS.map(async url => {
+      const response = await fetch(url, { mode: 'cors', credentials: 'omit', cache: 'reload' });
+      if (response.ok && response.type === 'cors') {
+        await (await caches.open(VENDOR_CACHE)).put(url, response);
+      }
+    }));
     await Promise.allSettled(SHELL_URLS.map(async path => {
       const response = await fetch(path, { cache: 'reload', credentials: 'same-origin' });
       if (response.ok && response.type === 'basic') {
@@ -30,7 +43,7 @@ self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
     await Promise.all(names
-      .filter(name => name.startsWith('danegram-shell-') && name !== SHELL_CACHE)
+      .filter(name => (name.startsWith('danegram-shell-') && name !== SHELL_CACHE) || (name.startsWith('danegram-vendor-') && name !== VENDOR_CACHE))
       .map(name => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -56,7 +69,21 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
 
   const url = new URL(request.url);
-  // Never intercept cross-origin requests (including Supabase, payment,
+  // Explicitly support only the two public Supabase-JS CDN URLs needed by the
+  // app bootstrap. All other cross-origin requests bypass the service worker.
+  if (VENDOR_URLS.includes(url.href)) {
+    event.respondWith((async () => {
+      const cache = await caches.open(VENDOR_CACHE);
+      const cached = await cache.match(url.href);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        return response;
+      } catch (_) { return Response.error(); }
+    })());
+    return;
+  }
+  // Never intercept cross-origin requests (including Supabase APIs, payment,
   // analytics, media CDNs and external authentication providers).
   if (url.origin !== self.location.origin) return;
 
