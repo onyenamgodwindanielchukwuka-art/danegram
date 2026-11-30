@@ -2994,6 +2994,7 @@ function dgGroupRoomPage(){const g=dgCommunityRows.find(x=>String(x.id)===String
 async function dgLoadMarketplace(){
  if(!myId())return;
  if(!supabaseClient||!navigator.onLine){
+  dgMyOrders=[];
   const saved=await dgOfflineRestorePublicModule('marketplace');
   if(saved){dgMarketplaceRows=saved;window.dgOfflineModulesStale=true;}
   return;
@@ -3017,6 +3018,7 @@ async function dgLoadMarketplace(){
 async function dgLoadBookings(){
  if(!myId())return;
  if(!supabaseClient||!navigator.onLine){
+  dgMyBookings=[];
   const saved=await dgOfflineRestorePublicModule('booking-services');
   if(saved){dgBookingServices=saved;window.dgOfflineModulesStale=true;}
   return;
@@ -4533,7 +4535,7 @@ $('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventD
 document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.postProfile;if(id)dgOpenMemberProfile(id);else alert('This post does not include a member profile ID.');}));
 $('#reportHelp').onclick=()=>openModal('Safety & reporting',`<p>Report impersonation, harassment, scams, harmful content or suspicious accounts.</p><div class="field"><label>What would you like to report?</label><select><option>Impersonation</option><option>Harassment or bullying</option><option>Scam or fraud</option><option>Harmful content</option><option>Other safety concern</option></select></div><div class="field"><label>Details</label><textarea placeholder="Tell us what happened…"></textarea></div><div class="notice">Report submission and human review will be connected to the secure backend.</div><button class="primary full" onclick="closeModal()">Close preview</button>`);
 render();
-window.addEventListener('offline',()=>{if(currentPage==='home'){window.dgOfflineFeedStale=Array.isArray(posts)&&posts.length>0;render();}});
+window.addEventListener('offline',()=>{if(currentPage==='home'){window.dgOfflineFeedStale=Array.isArray(posts)&&posts.length>0;render();}if(['marketplace','booking','groups','communities'].includes(currentPage)){dgMyOrders=[];dgMyBookings=[];document.querySelectorAll('[data-dg-buy],[data-dg-book],[data-dg-group-join]').forEach(button=>{button.disabled=true;});if(currentPage==='marketplace'&&$('#dgMarketStatus'))$('#dgMarketStatus').textContent='Offline copy · purchases are unavailable until you reconnect.';if(currentPage==='booking'&&$('#dgBookingStatus'))$('#dgBookingStatus').textContent='Offline copy · bookings are unavailable until you reconnect.';}});
 window.addEventListener('online',()=>{if(currentSession&&user){void dgFlushMessageOutbox();if(currentPage==='home')loadSharedPosts().then(()=>render()).catch(error=>console.warn('DANEGRAM feed reconnect refresh:',error.message));ensureDgFeedRealtime();}});
 initializeSupabaseAuth();
 })().catch(error=>{console.error('DANEGRAM startup error:',error);document.body.classList.add('auth-required');const gate=document.querySelector('.auth-gate');if(gate){const note=document.createElement('p');note.className='auth-disclaimer';note.textContent='DANEGRAM could not finish loading. Please refresh and try again.';gate.querySelector('.auth-card')?.appendChild(note);}});
