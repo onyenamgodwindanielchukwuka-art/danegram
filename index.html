@@ -3093,7 +3093,7 @@ function bindPage(){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
   $('#dgBlueCheckout')?.addEventListener('click',startBlueVerificationCheckout);
  }
- if(currentPage==='admin-center')$$('[data-admin-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.adminGo)));
+ if(currentPage==='admin-center'){$('[data-admin-go]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.adminGo)));loadDgAdminWithdrawals();$('#dgAdminWithdrawalRefresh')?.addEventListener('click',loadDgAdminWithdrawals);}
 
  if(currentPage==='home'){
   loadDgStories();
@@ -3793,10 +3793,41 @@ function dgAdminControlCenterPage(){
  <section class="dg-admin-panel"><div style="font-size:27px">🧑‍🎨</div><h3>Creator Connect</h3><p>Creator profiles, promotions and eligible earnings.</p><button class="secondary" data-admin-go="creators">Open Creator Connect</button></section>
  <section class="dg-admin-panel"><div style="font-size:27px">🏪</div><h3>Business Manager</h3><p>Business pages, campaigns and promotion management.</p><button class="secondary" data-admin-go="business">Open Business Manager</button></section>
  <section class="dg-admin-panel"><div style="font-size:27px">🎧</div><h3>Support Connect</h3><p>Member support and issue reporting.</p><button class="secondary" data-admin-go="support">Open Support Connect</button></section>
- </div><div class="notice">Sensitive actions such as approving identity applications, releasing held earnings, changing payout destinations and initiating bank transfers must be enforced by owner-authorized server functions. This page does not bypass those controls.</div>`;
+ </div><section class="dg-admin-panel" style="margin-top:16px"><h3>Member Wallet Withdrawal Review</h3><p class="small muted">Review member requests. Approval only authorizes the request; it does not send a bank transfer. Rejections return reserved funds through the protected database workflow.</p><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span id="dgAdminWithdrawalStatus" class="small muted">Loading withdrawal requests…</span><button type="button" class="secondary" id="dgAdminWithdrawalRefresh">Refresh requests</button></div><div id="dgAdminWithdrawalList" style="margin-top:12px"><div class="dg-money-empty">Loading…</div></div></section><div class="notice">Sensitive actions such as approving identity applications, releasing held earnings, changing payout destinations and initiating bank transfers must be enforced by owner-authorized server functions. This page does not bypass those controls.</div>`;
 }
 
 
+async function loadDgAdminWithdrawals(){
+ const box=$('#dgAdminWithdrawalList'),status=$('#dgAdminWithdrawalStatus');
+ if(!box)return;
+ if(status)status.textContent='Loading withdrawal requests…';
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'list_withdrawals'}});
+  if(error)throw error;if(data?.error)throw new Error(data.error);
+  const rows=Array.isArray(data?.requests)?data.requests:[];
+  box.innerHTML=rows.length?rows.map(x=>{
+   const bank=x.payout_method||{};
+   const actions=x.status==='pending'?'<button type="button" class="primary" data-dg-admin-approve="'+safe(x.id)+'">Approve</button><button type="button" class="secondary" data-dg-admin-reject="'+safe(x.id)+'">Reject</button>':'';
+   return '<article class="dg-money-row" style="align-items:flex-start;gap:12px"><div style="min-width:0;flex:1"><div class="dg-money-row-title">'+safe(x.reference||'Withdrawal request')+'</div><div class="small muted">'+safe(dgDate(x.created_at))+' · Member '+safe(String(x.user_id||'').slice(0,8))+'</div><div class="small muted">'+safe(bank.bank_name||'Bank unavailable')+' ·•••• '+safe(bank.account_number_last4||'----')+' · '+safe(bank.account_name||'')+'</div>'+(x.rejection_reason?'<div class="small muted">'+safe(x.rejection_reason)+'</div>':'')+'</div><div style="text-align:right;display:grid;justify-items:end;gap:7px"><div class="dg-money-amount">'+dgMoney(x.amount_minor_units,x.currency||'NGN')+'</div>'+dgStatus(x.status)+(actions?'<div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">'+actions+'</div>':'')+'</div></article>';
+  }).join(''):'<div class="dg-money-empty">No member withdrawal requests have been submitted.</div>';
+  if(status)status.textContent=rows.length+' withdrawal request(s) found.';
+  box.querySelectorAll('[data-dg-admin-approve]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const id=btn.dataset.dgAdminApprove;
+   if(!confirm('Approve this withdrawal request? This does not send money.'))return;
+   btn.disabled=true;
+   try{const {data,error}=await supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'approve_withdrawal',withdrawal_id:id}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadDgAdminWithdrawals();}
+   catch(e){alert(e.message||'Could not approve withdrawal.');btn.disabled=false;}
+  }));
+  box.querySelectorAll('[data-dg-admin-reject]').forEach(btn=>btn.addEventListener('click',async()=>{
+   const id=btn.dataset.dgAdminReject,reason=prompt('Enter a reason for rejecting this withdrawal (at least 3 characters):');
+   if(reason===null)return;if(reason.trim().length<3){alert('Please enter a clear rejection reason.');return;}
+   if(!confirm('Reject this request and return the reserved funds to the member?'))return;
+   btn.disabled=true;
+   try{const {data,error}=await supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'reject_withdrawal',withdrawal_id:id,reason:reason.trim()}});if(error)throw error;if(data?.error)throw new Error(data.error);await loadDgAdminWithdrawals();}
+   catch(e){alert(e.message||'Could not reject withdrawal.');btn.disabled=false;}
+  }));
+ }catch(e){console.error('Admin withdrawal queue:',e);if(status)status.textContent='Withdrawal queue unavailable: '+(e.message||'Access denied');box.innerHTML='<div class="dg-money-error">Could not load member withdrawal requests.</div>';}
+}
 async function startPremiumCheckout(){
   if(!supabaseClient){alert('DANEGRAM sign-in service is unavailable. Refresh and try again.');return}
   const button=$('#premiumAccountAction')||$('#premiumGo');
