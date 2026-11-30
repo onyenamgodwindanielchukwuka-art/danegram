@@ -3804,7 +3804,7 @@ async function loadDgAdminWithdrawals(){
  box.innerHTML='<div class="dg-money-empty">Contacting secure service…</div>';
  try{
   if(!supabaseClient?.functions)throw new Error('DANEGRAM secure connection is not ready. Please sign in again and refresh.');
-  const request=supabaseClient.functions.invoke('danegram-payout-admin',{body:{action:'list_withdrawals'}});
+  const request=supabaseClient.functions.invoke('danegram-payout-admin-v2',{body:{action:'list_withdrawals'}});
   const timeout=new Promise((_,reject)=>setTimeout(()=>reject(new Error('The withdrawal service did not respond within 15 seconds. Please refresh and try again.')),15000));
   const {data,error}=await Promise.race([request,timeout]);
   if(error)throw new Error(error.message||'Secure withdrawal service request failed.');
