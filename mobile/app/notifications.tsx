@@ -10,6 +10,7 @@ import {
   View
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import NetInfo from '@react-native-community/netinfo';
 import { supabase } from '../src/lib/supabase';
 import { readOfflineRecord, saveOfflineRecord } from '../src/lib/offline';
 
@@ -31,9 +32,12 @@ export default function NotificationsScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
+  const [offlineCopy,setOfflineCopy]=useState(false);
+  const [isOnline,setIsOnline]=useState(true);
 
   const load = useCallback(async () => {
     setError('');
+    setOfflineCopy(false);
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user) {
       setError('Please sign in again to view your notifications.');
@@ -50,21 +54,30 @@ export default function NotificationsScreen() {
       .limit(50);
     if (queryError) {
       const cached=await readOfflineRecord<Notice[]>(auth.user.id,'notifications');
-      if(cached){setItems(cached);setError('Offline copy · notification actions require internet.');}
+      if(cached){setItems(cached);setOfflineCopy(true);setError('Offline copy · notification actions require internet.');}
       else {setError(queryError.message);setItems([]);}
     } else {
       const rows=(data||[]) as Notice[];
       setItems(rows);
+      setOfflineCopy(false);
       void saveOfflineRecord(auth.user.id,'notifications',rows.map(({id,user_id,actor_id,notification_type,content,is_read,created_at})=>({id,user_id,actor_id,notification_type,content,is_read,created_at,destination_type:null,destination_id:null})));
     }
     setLoading(false);
     setRefreshing(false);
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    load();
+    const unsubscribe=NetInfo.addEventListener(state=>{
+      const online=!!state.isConnected&&state.isInternetReachable!==false;
+      setIsOnline(online);
+      if(online)load();
+    });
+    return unsubscribe;
+  }, [load]);
 
   const markRead = async (notice: Notice) => {
-    if (notice.is_read) return;
+    if (notice.is_read || !isOnline || offlineCopy) return;
     const { data: auth } = await supabase.auth.getUser();
     if (!auth.user || auth.user.id !== notice.user_id) return;
     const { error: updateError } = await supabase
@@ -86,6 +99,7 @@ export default function NotificationsScreen() {
         <Text style={styles.brand}>Notifications</Text>
         <Pressable onPress={() => { setRefreshing(true); load(); }}><Text style={styles.refresh}>Refresh</Text></Pressable>
       </View>
+      {offlineCopy&&<View style={styles.offlineBanner}><Text style={styles.offlineBannerText}>Saved offline · marking notifications read requires internet</Text></View>}
       {loading ? <View style={styles.center}><ActivityIndicator size="large" color="#2449c7" /></View> :
         <FlatList
           data={items}
@@ -93,7 +107,7 @@ export default function NotificationsScreen() {
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />}
           renderItem={({ item }) => (
-            <Pressable onPress={() => markRead(item)} style={[styles.notice, !item.is_read && styles.unread]}>
+            <Pressable onPress={() => markRead(item)} disabled={!isOnline||offlineCopy} style={[styles.notice, !item.is_read && styles.unread, (!isOnline||offlineCopy)&&styles.disabledNotice]}>
               <View style={styles.dotColumn}><View style={[styles.dot, item.is_read && styles.readDot]} /></View>
               <View style={styles.noticeBody}>
                 <Text style={styles.type}>{item.notification_type.replace(/[_-]/g, ' ')}</Text>
@@ -114,6 +128,9 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f4f6fb' },
+  offlineBanner:{padding:9,backgroundColor:'#fff4d6',alignItems:'center'},
+  offlineBannerText:{color:'#76520b',fontSize:12,fontWeight:'700'},
+  disabledNotice:{opacity:0.85},
   header: { minHeight: 58, paddingHorizontal: 18, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e7eaf2' },
   back: { color: '#2449c7', fontWeight: '700', fontSize: 15 },
   brand: { color: '#17213b', fontWeight: '900', fontSize: 17 },
