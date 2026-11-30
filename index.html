@@ -1754,8 +1754,8 @@ function dgOfflineDb(){
  if(!('indexedDB'in window))return Promise.reject(new Error('IndexedDB is unavailable'));
  if(dgOfflineDbPromise)return dgOfflineDbPromise;
  dgOfflineDbPromise=new Promise((resolve,reject)=>{
-  const request=indexedDB.open('danegram-offline-v1',1);
-  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'key'});};
+  const request=indexedDB.open('danegram-offline-v1',2);
+  request.onupgradeneeded=()=>{const db=request.result;if(!db.objectStoreNames.contains('snapshots'))db.createObjectStore('snapshots',{keyPath:'key'});if(!db.objectStoreNames.contains('outbox')){const store=db.createObjectStore('outbox',{keyPath:'key'});store.createIndex('accountId','accountId',{unique:false});}};
   request.onsuccess=()=>resolve(request.result);
   request.onerror=()=>{dgOfflineDbPromise=null;reject(request.error||new Error('Could not open offline storage'));};
   request.onblocked=()=>{dgOfflineDbPromise=null;reject(new Error('Offline storage upgrade is blocked by another open tab'));};
@@ -1776,6 +1776,78 @@ async function dgOfflineGetSnapshot(key){
   const tx=db.transaction('snapshots','readonly'),request=tx.objectStore('snapshots').get(key);
   request.onsuccess=()=>resolve(request.result||null);request.onerror=()=>reject(request.error||new Error('Offline snapshot read failed'));
  });
+}
+async function dgOfflineQueueMessage(item){
+ const db=await dgOfflineDb();
+ const row={...item,key:item.accountId+':'+item.clientMessageId,queuedAt:Date.now(),status:'queued'};
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('outbox','readwrite');tx.objectStore('outbox').put(row);
+  tx.oncomplete=()=>resolve(row);tx.onerror=()=>reject(tx.error||new Error('Could not queue message'));tx.onabort=()=>reject(tx.error||new Error('Message queue write aborted'));
+ });
+}
+async function dgOfflineGetQueuedMessages(accountId=myId()){
+ if(!accountId)return [];
+ const db=await dgOfflineDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('outbox','readonly'),request=tx.objectStore('outbox').getAll();
+  request.onsuccess=()=>resolve((request.result||[]).filter(row=>row.accountId===accountId).sort((a,b)=>a.queuedAt-b.queuedAt));
+  request.onerror=()=>reject(request.error||new Error('Could not read queued messages'));
+ });
+}
+async function dgOfflineDeleteQueuedMessage(key){
+ const db=await dgOfflineDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('outbox','readwrite');tx.objectStore('outbox').delete(key);
+  tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error||new Error('Could not remove sent message'));tx.onabort=()=>reject(tx.error||new Error('Queue update aborted'));
+ });
+}
+async function dgRenderQueuedMessages(conversationId,box=$('#chatMessages')){
+ if(!box||!myId())return;
+ try{
+  const rows=(await dgOfflineGetQueuedMessages()).filter(row=>row.conversationId===conversationId);
+  rows.forEach(row=>{
+   if(box.querySelector('[data-queued-message-id="'+row.clientMessageId+'"]'))return;
+   const bubble=document.createElement('div');bubble.className='bubble mine';bubble.dataset.queuedMessageId=row.clientMessageId;
+   const sender=document.createElement('div');sender.className='dg-message-sender';const label=document.createElement('b');label.textContent='You';sender.append(label);
+   const body=document.createElement('div');body.textContent=row.content;
+   const meta=document.createElement('div');meta.className='dg-message-meta';
+   const time=document.createElement('time');time.className='small muted';time.textContent=new Date(row.createdAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+   const state=document.createElement('span');state.className='small muted';state.textContent='Queued · waiting for internet';
+   meta.append(time,state);bubble.append(sender,body,meta);box.append(bubble);
+  });
+  if(rows.length)box.scrollTop=box.scrollHeight;
+ }catch(error){console.warn('DANEGRAM queued message display:',error.message);}
+}
+let dgOutboxFlushInFlight=false;
+async function dgFlushMessageOutbox(){
+ if(dgOutboxFlushInFlight||!navigator.onLine||!supabaseClient||!currentSession?.user?.id)return;
+ dgOutboxFlushInFlight=true;
+ try{
+  const accountId=myId(),rows=await dgOfflineGetQueuedMessages(accountId);
+  for(const row of rows){
+   if(!navigator.onLine||myId()!==accountId)break;
+   const result=await supabaseClient.from('messages').insert({
+    conversation_id:row.conversationId,sender_id:accountId,content:row.content,
+    reply_to_message_id:row.replyToMessageId,client_message_id:row.clientMessageId
+   }).select('id').maybeSingle();
+   if(result.error){
+    if(result.error.code==='23505'){
+     const existing=await supabaseClient.from('messages').select('id').eq('client_message_id',row.clientMessageId).eq('sender_id',accountId).maybeSingle();
+     if(existing.error||!existing.data?.id){console.warn('DANEGRAM queued message needs retry:',existing.error?.message||result.error.message);break;}
+    }else{
+     console.warn('DANEGRAM outbox paused; message not confirmed:',result.error.message);
+     break;
+    }
+   }
+   await dgOfflineDeleteQueuedMessage(row.key);
+   dgSendPushNotification(row.conversationId,'message',row.content);
+   if(activeConversationId===row.conversationId)await fetchChatMessages();
+  }
+  const remaining=await dgOfflineGetQueuedMessages(accountId);
+  const status=$('#messageStatus');
+  if(status&&currentPage==='messages')status.textContent=remaining.length?remaining.length+' message(s) waiting to send.':'';
+ }catch(error){console.warn('DANEGRAM message outbox paused:',error.message);}
+ finally{dgOutboxFlushInFlight=false;}
 }
 async function dgOfflineDeleteSnapshot(key){
  try{
@@ -2113,6 +2185,7 @@ async function dgFetchChatMessagesNow(){
    });
   });
   box.dataset.conversationId=requestedConversationId;
+  await dgRenderQueuedMessages(requestedConversationId,box);
   box.onclick=async event=>{
    const action=event.target.closest?.('[data-dg-action]');
    if(!action)return;
@@ -2272,7 +2345,7 @@ async function sendChatMessage(e){
  e.preventDefault();if(chatBusy||!activeConversationId||!myId())return;
  const input=$('#messageInput'),content=input.value.trim();if(!content)return;
  const conversationId=activeConversationId,replyId=window.dgReplyTarget?.id||null;
- const box=$('#chatMessages'),tempId='pending-'+crypto.randomUUID(),createdAt=new Date().toISOString();
+ const box=$('#chatMessages'),clientMessageId=crypto.randomUUID(),tempId='pending-'+clientMessageId,createdAt=new Date().toISOString();
  chatBusy=true;$('#sendMessage').disabled=true;$('#messageStatus').textContent='Sending…';
  // Show the outgoing text immediately; server confirmation happens in parallel.
  if(box&&box.dataset.conversationId===conversationId){
@@ -2282,10 +2355,27 @@ async function sendChatMessage(e){
  }
  input.value='';input.style.height='30px';$('#sendMessage').hidden=true;$('#recordVoiceButton').hidden=false;dgClearReplyTarget();
  try{
-  const {error}=await supabaseClient.from('messages').insert({conversation_id:conversationId,sender_id:myId(),content,reply_to_message_id:replyId});
-  if(error)throw error;
-  dgSendPushNotification(conversationId,'message',content);$('#messageStatus').textContent='';
-  if(activeConversationId===conversationId)fetchChatMessages();
+  if(!navigator.onLine||!supabaseClient){
+   await dgOfflineQueueMessage({accountId:myId(),conversationId,content,replyToMessageId:replyId,clientMessageId,createdAt});
+   const pending=box?.querySelector(`[data-pending-message-id="${tempId}"]`);
+   if(pending){pending.removeAttribute('data-pending-message-id');pending.dataset.queuedMessageId=clientMessageId;const state=pending.querySelector('.dg-message-meta span');if(state)state.textContent='Queued · waiting for internet';}
+   $('#messageStatus').textContent='Message saved on this device. It will send when internet returns.';
+  }else{
+   const payload={conversation_id:conversationId,sender_id:myId(),content,reply_to_message_id:replyId,client_message_id:clientMessageId};
+   let result=await supabaseClient.from('messages').insert(payload).select('id').maybeSingle();
+   if(result.error&&/client_message_id|column/i.test(result.error.message||'')){
+    // Older production schemas can still send online messages; offline queue
+    // delivery remains disabled until the additive idempotency migration is applied.
+    result=await supabaseClient.from('messages').insert({conversation_id:conversationId,sender_id:myId(),content,reply_to_message_id:replyId});
+   }else if(result.error?.code==='23505'){
+    const existing=await supabaseClient.from('messages').select('id').eq('client_message_id',clientMessageId).eq('sender_id',myId()).maybeSingle();
+    if(existing.error||!existing.data?.id)throw result.error;
+    result={error:null};
+   }
+   if(result.error)throw result.error;
+   dgSendPushNotification(conversationId,'message',content);$('#messageStatus').textContent='';
+   if(activeConversationId===conversationId)fetchChatMessages();
+  }
  }catch(err){
   box?.querySelector(`[data-pending-message-id="${tempId}"]`)?.remove();
   input.value=content;input.style.height='30px';$('#sendMessage').hidden=false;$('#recordVoiceButton').hidden=true;
@@ -4038,6 +4128,7 @@ async function applyAuthSession(session){
    document.body.classList.remove('auth-required');
    $('#sideName').textContent=name();
    await loadSharedPosts();
+   void dgFlushMessageOutbox();
    ensureDgFeedRealtime();
  }else{
    stopDgFeedRealtime();
@@ -4323,7 +4414,7 @@ document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('
 $('#reportHelp').onclick=()=>openModal('Safety & reporting',`<p>Report impersonation, harassment, scams, harmful content or suspicious accounts.</p><div class="field"><label>What would you like to report?</label><select><option>Impersonation</option><option>Harassment or bullying</option><option>Scam or fraud</option><option>Harmful content</option><option>Other safety concern</option></select></div><div class="field"><label>Details</label><textarea placeholder="Tell us what happened…"></textarea></div><div class="notice">Report submission and human review will be connected to the secure backend.</div><button class="primary full" onclick="closeModal()">Close preview</button>`);
 render();
 window.addEventListener('offline',()=>{if(currentPage==='home'){window.dgOfflineFeedStale=Array.isArray(posts)&&posts.length>0;render();}});
-window.addEventListener('online',()=>{if(currentSession&&user){if(currentPage==='home')loadSharedPosts().then(()=>render()).catch(error=>console.warn('DANEGRAM feed reconnect refresh:',error.message));ensureDgFeedRealtime();}});
+window.addEventListener('online',()=>{if(currentSession&&user){void dgFlushMessageOutbox();if(currentPage==='home')loadSharedPosts().then(()=>render()).catch(error=>console.warn('DANEGRAM feed reconnect refresh:',error.message));ensureDgFeedRealtime();}});
 initializeSupabaseAuth();
 })().catch(error=>{console.error('DANEGRAM startup error:',error);document.body.classList.add('auth-required');const gate=document.querySelector('.auth-gate');if(gate){const note=document.createElement('p');note.className='auth-disclaimer';note.textContent='DANEGRAM could not finish loading. Please refresh and try again.';gate.querySelector('.auth-card')?.appendChild(note);}});
 
