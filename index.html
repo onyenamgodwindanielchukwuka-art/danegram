@@ -1225,6 +1225,24 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 @media(min-width:761px){.dg-primary-nav{display:none!important}.layout{grid-template-columns:250px minmax(0,760px) 280px!important}}
 @media(max-width:760px){.topbar{min-height:62px!important;padding:7px 12px!important;gap:8px!important}.brand-area{min-width:0!important;flex:1!important}.brand-area .searchbox{max-width:44vw!important;min-width:90px!important}.topnav{display:none!important}.top-actions{min-width:0!important}.top-actions #createBtn{display:none!important}.top-actions #dgDesktopHub{display:none!important}.layout{display:block!important;margin:10px auto 88px!important;padding:0 10px!important}.leftcol,.rightcol{display:none!important}.maincol{width:100%!important}.card,.post{margin-bottom:12px!important}.dg-primary-nav{display:flex!important}}
 @media(max-width:380px){.brand{font-size:19px!important}.brand-area .searchbox{max-width:39vw!important}.topbar{padding-inline:8px!important}}
+
+/* Mobile feed refinements: compact story rail and clearer search */
+@media(max-width:760px){
+ #dgStoriesStrip{min-height:128px!important;max-height:140px!important;padding:9px!important;gap:9px!important;align-items:center!important}
+ #dgStoriesStrip .story{width:76px!important;height:108px!important;min-height:108px!important;border-radius:13px!important;flex:0 0 76px!important}
+ #dgStoriesStrip .dg-story-add .addcircle{width:36px!important;height:36px!important;margin:27px auto 5px!important;font-size:24px!important}
+ #dgStoriesStrip .story-label{font-size:10px!important;left:5px!important;right:5px!important;bottom:6px!important;text-align:center!important}
+ #dgStoriesStrip .story-avatar{width:29px!important;height:29px!important;top:6px!important;left:6px!important}
+ #dgStoriesStrip>.small{font-size:12px!important;max-width:150px;line-height:1.35}
+ .topbar .searchbox{height:40px!important;max-width:43vw!important;min-width:108px!important;padding:0 10px!important;gap:6px!important}
+ .topbar .searchbox input{display:block!important;width:100%!important;min-width:0!important;font-size:12px!important}
+ .topbar .searchbox input::placeholder{opacity:1!important;color:#c6dced!important}
+}
+@media(max-width:380px){
+ #dgStoriesStrip{min-height:120px!important;max-height:132px!important}
+ #dgStoriesStrip .story{width:70px!important;height:100px!important;flex-basis:70px!important}
+ .topbar .searchbox{min-width:92px!important;max-width:39vw!important}
+}
 </style>
 <script>
 (async function(){
