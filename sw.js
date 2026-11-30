@@ -64,14 +64,12 @@ self.addEventListener('fetch', event => {
   // and refresh it in the background. All user data remains fetched through the
   // app's normal authenticated data layer.
   if (request.mode === 'navigate') {
+    const refresh = refreshShellRequest(request, '/').catch(() => null);
+    event.waitUntil(refresh);
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
       const cached = await cache.match('/');
-      const refresh = refreshShellRequest(request, '/').catch(() => null);
-      if (cached) {
-        event.waitUntil(refresh);
-        return cached;
-      }
+      if (cached) return cached;
       return (await refresh) || new Response(
         '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DANEGRAM offline</title><body><main><h1>DANEGRAM</h1><p>You are offline and this device has not cached the app yet. Connect to the internet once, then reopen DANEGRAM.</p></main></body></html>',
         { headers: { 'Content-Type': 'text/html; charset=utf-8' }, status: 503 }
@@ -83,15 +81,12 @@ self.addEventListener('fetch', event => {
   // Only cache the explicitly listed public app-shell files. Do not use a
   // broad same-origin cache rule: application endpoints can contain private data.
   if (SHELL_URLS.includes(url.pathname)) {
+    const refresh = refreshShellRequest(request, url.pathname).catch(() => null);
+    event.waitUntil(refresh);
     event.respondWith((async () => {
       const cache = await caches.open(SHELL_CACHE);
       const cached = await cache.match(url.pathname);
-      const refresh = refreshShellRequest(request, url.pathname).catch(() => null);
-      if (cached) {
-        event.waitUntil(refresh);
-        return cached;
-      }
-      return (await refresh) || Response.error();
+      return cached || (await refresh) || Response.error();
     })());
   }
 });
