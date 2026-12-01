@@ -1081,6 +1081,16 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 @media(max-width:560px){body.auth-required .auth-gate{padding:12px 9px 24px}.dg-public-hero{padding:24px 17px 20px}.dg-public-actions{grid-template-columns:1fr}.dg-public-features{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 13px 10px;gap:9px}.dg-public-features article{padding:12px}.dg-public-footer{padding:12px 15px}}
 </style>
 
+<style id="dg-creator-watch-reference">
+.dg-watch-shell{background:#050b15;color:#fff;border-radius:16px;overflow:hidden;min-height:72vh}
+.dg-watch-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;background:#071a35}
+.dg-watch-tabs{display:flex;gap:16px;overflow:auto;white-space:nowrap}.dg-watch-tabs button{background:transparent;color:#a9c4dc;font-weight:750;padding:6px 0}.dg-watch-tabs button.active{color:#fff;border-bottom:3px solid #12cfff}
+.dg-watch-feed{max-width:620px;margin:0 auto}.dg-watch-card{position:relative;min-height:72vh;background:#000;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #17304b;overflow:hidden}
+.dg-watch-card video{width:100%;height:72vh;max-height:820px;object-fit:contain;background:#000}.dg-watch-overlay{position:absolute;left:14px;right:84px;bottom:18px;z-index:2;color:#fff;text-shadow:0 1px 4px #000}.dg-watch-author{font-weight:850;font-size:17px;margin-bottom:5px}.dg-watch-caption{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dg-watch-actions{position:absolute;right:12px;bottom:26px;z-index:2;display:flex;flex-direction:column;gap:10px;align-items:center}.dg-watch-actions button{width:48px;height:48px;border-radius:50%;background:#ffffff20;color:#fff;font-size:20px;border:1px solid #ffffff40}.dg-watch-actions small{display:block;font-size:11px;color:#fff;text-align:center}
+.dg-watch-empty{padding:60px 22px;text-align:center;color:#d4e8fb}.dg-watch-empty button{margin-top:16px}
+@media(max-width:600px){.dg-watch-shell{border-radius:0;margin:0 -8px}.dg-watch-card,.dg-watch-shell{min-height:calc(100dvh - 145px)}.dg-watch-card video{height:calc(100dvh - 190px);min-height:520px}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -3387,12 +3397,20 @@ window.addEventListener('focus',()=>dgRefreshVisiblePlatformPage());
 
 
 
+
+function dgWatchPage(){
+ const videos=(posts||[]).filter(p=>p.media_url&&String(p.media_type||'').toLowerCase()==='video');
+ const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button class="active" type="button">For You</button><button type="button">Following</button><button type="button">Community</button><button type="button">Drama</button></nav>';
+ if(!videos.length)return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'</header><div class="dg-watch-empty"><div style="font-size:42px">▶</div><h2>Your video world starts here</h2><p>Videos shared on DANEGRAM will appear in this vertical Watch experience.</p><button class="primary" id="dgWatchCreate">Create a video post</button></div></section>';
+ return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'<button class="dg-watch-search" id="dgWatchSearch" type="button" aria-label="Search creators">⌕</button></header><div class="dg-watch-feed">'+videos.map(p=>{const profile=(allProfiles||new Map()).get(String(p.user_id))||{};const name=profile.display_name||profile.username||'DANEGRAM creator';return '<article class="dg-watch-card" data-watch-post="'+safe(p.id)+'"><video controls playsinline preload="metadata" src="'+safe(p.media_url)+'" aria-label="DANEGRAM video by '+safe(name)+'"></video><div class="dg-watch-overlay"><div class="dg-watch-author">'+safe(name)+' <span style="color:#66dfff">●</span></div><div class="dg-watch-caption">'+safe(p.content||'Watch this video on DANEGRAM')+'</div></div><div class="dg-watch-actions"><button type="button" data-watch-profile="'+safe(p.user_id)+'" aria-label="Open creator profile">◉</button><small>Creator</small><button type="button" data-watch-share="'+safe(p.id)+'" aria-label="Share video">↗</button><small>Share</small></div></article>';}).join('')+'</div></section>';
+}
+
 function render(){let m=$('#mainContent');if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
 else if(currentPage==='friends')m.innerHTML=pageTemplate('Friends','Find people, follow their updates and build real connections.',[['👥','Friend requests','Review connection requests.'],['🔎','Find friends','Discover people you may know.'],['➕','Suggested people','Meet members with shared interests.']]);
 else if(['groups','communities'].includes(currentPage))m.innerHTML=dgGroupsPage();
 else if(currentPage==='group-room')m.innerHTML=dgGroupRoomPage(); 
 else if(currentPage==='calls')m.innerHTML=callsPage();
-else if(['watch','video'].includes(currentPage))m.innerHTML=pageTemplate('DANEGRAM Watch','Discover short videos and video posts from the community.',[['▶','Short videos','A dedicated vertical video experience will connect here.'],['🎬','Following','Videos from creators you follow.'],['🔥','Trending','Popular videos and topics.']]);
+else if(['watch','video'].includes(currentPage))m.innerHTML=dgWatchPage();
 else if(currentPage==='marketplace')m.innerHTML=dgMarketplacePage();
 else if(currentPage==='events')m.innerHTML=pageTemplate('Events','Discover online and local events and manage your invitations.',[['📅','Upcoming events','See events from your communities.'],['＋','Create event','Create an event for your audience.']]);
 else if(currentPage==='pages')m.innerHTML=pageTemplate('Pages','Follow public figures, creators, organisations and businesses.',[['⭐','Creator pages','Discover creators and their work.'],['🏢','Business pages','Connect with brands and services.']]);
