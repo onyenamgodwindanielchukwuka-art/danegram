@@ -4953,20 +4953,53 @@ initializeSupabaseAuth();
  #dgCreateStudio.reviewing .dcs-modebar,#dgCreateStudio.reviewing .dcs-controls{display:none}
  #dgCreateStudio.reviewing #dcsTrimPanel{display:block!important;color:#fff}
 }
+
+/* DANEGRAM branded short-video camera */
+@media(max-width:760px){
+ #dgCreateStudio .dcs-top{height:104px;display:flex;align-items:flex-start;justify-content:space-between;padding:14px 18px;z-index:8}
+ #dgCreateStudio .dcs-brand{display:flex;align-items:center;gap:10px;position:absolute;left:50%;transform:translateX(-50%);top:13px;white-space:nowrap}
+ #dgCreateStudio .dcs-brand img{width:48px;height:48px;object-fit:contain;border-radius:10px}
+ #dgCreateStudio .dcs-brand span{display:flex;flex-direction:column;gap:1px}
+ #dgCreateStudio .dcs-brand strong{font-size:22px;color:#fff}
+ #dgCreateStudio .dcs-brand small{font-size:12px;color:#ddd;font-weight:600}
+ #dgCreateStudio #dcsClose{position:relative;z-index:2}
+ #dgCreateStudio .dcs-add-sound{position:absolute;top:76px;left:50%;transform:translateX(-50%);border:0;border-radius:28px;background:#242424;color:#fff;padding:12px 24px;font-size:16px;white-space:nowrap}
+ #dgCreateStudio .dcs-controls{top:155px;bottom:300px;right:16px;width:58px;justify-content:flex-start;gap:14px;overflow:visible}
+ #dgCreateStudio .dcs-controls button:not(#dcsRecord):not(#dcsPhoto):not(#dcsStop):not(#dcsRetake){width:48px;height:54px;flex:0 0 54px;background:transparent;border-radius:0;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:26px;line-height:1}
+ #dgCreateStudio .dcs-controls button small{font-size:11px;font-weight:650;line-height:1.1}
+ #dgCreateStudio .dcs-modebar{bottom:218px;gap:12px;justify-content:center}
+ #dgCreateStudio .dcs-modebar button{font-size:14px;padding:8px 10px}
+ #dgCreateStudio #dcsPhoto,#dgCreateStudio #dcsRecord{bottom:106px;width:84px;height:84px;border-radius:50%;background:#f0145a!important;border:5px solid #fff!important;box-shadow:inset 0 0 0 3px #151515}
+ #dgCreateStudio #dcsPhoto{background:#f0145a!important}
+ #dgCreateStudio #dcsRecord.recording{background:#fff!important}
+ #dgCreateStudio .dcs-bottom-media{position:absolute;left:12%;right:12%;bottom:112px;display:flex;justify-content:space-between;align-items:center;z-index:5;pointer-events:none}
+ #dgCreateStudio .dcs-bottom-media button{pointer-events:auto;background:transparent!important;border:0!important;color:#fff!important;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;font-size:12px}
+ #dgCreateStudio .dcs-bottom-media button span{width:48px;height:48px;border:2px solid #fff;border-radius:10px;display:grid;place-items:center;background:#ffffff22;font-size:27px}
+ #dgCreateStudio .dcs-bottom-media button small{font-size:12px}
+ #dgCreateStudio .dcs-footer-tabs{bottom:14px!important;gap:52px!important}
+ #dgCreateStudio.layout-grid .dcs-preview{outline:1px solid #ffffff77;outline-offset:-4px}
+ #dgCreateStudio.layout-grid .dcs-preview:after{content:"";position:absolute;inset:0;pointer-events:none;opacity:.8;background:linear-gradient(90deg,transparent 49.5%,#ffffff66 49.8%,transparent 50.2%),linear-gradient(0deg,transparent 49.5%,#ffffff66 49.8%,transparent 50.2%)}
+}
+#dgCreateStudio .dcs-bottom-media{display:none}
+@media(max-width:760px){#dgCreateStudio .dcs-bottom-media{display:flex}}
 </style>
 <section id="dgCreateStudio" aria-label="DANEGRAM Create Studio" aria-modal="true" role="dialog">
- <header class="dcs-top"><div class="dcs-brand">DANEGRAM <span style="color:#14b8f2">CREATE STUDIO</span></div><button type="button" id="dcsClose" aria-label="Close Create Studio">✕ Close</button></header>
+ <header class="dcs-top"><button type="button" id="dcsClose" aria-label="Close Create Studio">✕</button><div class="dcs-brand"><img src="danegram-app-icon.png" alt=""><span><strong>DANEGRAM</strong><small>Connect with your world</small></span></div><button type="button" id="dcsMute" class="dcs-add-sound">♫ &nbsp;Add sound</button></header>
  <div class="dcs-wrap">
   <div>
    <div class="dcs-preview"><video id="dcsVideo" autoplay muted playsinline></video><canvas id="dcsCanvas"></canvas><span class="dcs-live-label" id="dcsLiveLabel">CAMERA PREVIEW</span></div>
-   <div class="dcs-modebar"><button type="button" id="dcsDuration10">10m</button><button type="button" id="dcsDuration60">60s</button><button type="button" id="dcsDuration15">15s</button><button type="button" id="dcsPhotoMode" class="active">PHOTO</button><button type="button" id="dcsTextMode">TEXT</button><button type="button" id="dcsGallery">Gallery</button></div><div class="dcs-controls">
-    <button type="button" id="dcsFlip">↻ Switch camera</button>
-    <button type="button" id="dcsMute">♫ Sound on</button>
-    <button type="button" id="dcsTorch" disabled title="Torch is not available on every device">☼ Flash</button>
+   <div class="dcs-modebar"><button type="button" id="dcsDuration10">10m</button><button type="button" id="dcsDuration60">60s</button><button type="button" id="dcsDuration15" class="active">15s</button><button type="button" id="dcsPhotoMode">PHOTO</button><button type="button" id="dcsTextMode">TEXT</button></div><div class="dcs-controls">
+    <button type="button" id="dcsFlip" aria-label="Flip camera">↻<small>Flip</small></button>
+    <button type="button" id="dcsTorch" disabled title="Flash unavailable" aria-label="Toggle flash">ϟ<small>Flash</small></button>
+    <button type="button" id="dcsTimer" aria-label="Set timer">◷<small>Timer</small></button>
+    <button type="button" id="dcsLayout" aria-label="Toggle layout">▣<small>Layout</small></button>
+    <button type="button" id="dcsEffectButton" aria-label="Effects">✦<small>Effects</small></button>
+    <button type="button" id="dcsFilterButton" aria-label="Filters">◉<small>Filters</small></button>
+    <button type="button" id="dcsBeautyButton" aria-label="Beauty">✧<small>Beauty</small></button>
+    <button type="button" id="dcsMoreTools" aria-label="More tools">⌄<small>More</small></button>
     <button type="button" id="dcsRecord" class="dcs-record" aria-label="Start recording" hidden></button><button type="button" id="dcsPhoto" class="dcs-record dcs-photo" aria-label="Take photo"></button>
-    <button type="button" id="dcsStop" disabled>■ Stop</button>
-    <button type="button" id="dcsRetake" disabled>↺ Retake</button>
-   </div>
+    <button type="button" id="dcsStop" disabled>■ Stop</button><button type="button" id="dcsRetake" disabled>↺ Retake</button>
+   </div><div class="dcs-bottom-media"><button type="button" id="dcsGallery"><span>▧</span><small>Gallery</small></button><button type="button" id="dcsUpload"><span>▧</span><small>Upload</small></button></div>
   </div>
   <aside class="dcs-side">
    <div><h2>Create something worth sharing.</h2><p class="dcs-muted">Record a video with your camera, choose an effect, review it and publish it to DANEGRAM.</p></div>
@@ -5080,7 +5113,7 @@ initializeSupabaseAuth();
    status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
   }
  }
- $('dcsPhoto').addEventListener('click',publishPhoto);
+ $('dcsPhoto').addEventListener('click',()=>delayedShutter(publishPhoto));
  $('dcsPhotoMode').addEventListener('click',()=>setCaptureMode('photo'));
  $('dcsDuration15').addEventListener('click',()=>setCaptureMode('video15'));
  $('dcsDuration60').addEventListener('click',()=>setCaptureMode('video60'));
@@ -5090,10 +5123,20 @@ initializeSupabaseAuth();
  $('dcsCreateTab').addEventListener('click',()=>{close();if(typeof window.__dgCreatePost==='function')window.__dgCreatePost();});
  $('dcsStart').addEventListener('click',startCamera);
  $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
- $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
- $('dcsTorch').addEventListener('click',async()=>{const t=stream?.getVideoTracks()[0];try{const c=t?.getCapabilities?.()||{};if(c.torch)await t.applyConstraints({advanced:[{torch:true}]});}catch(e){status('Flash is unavailable on this camera.');}});
+ $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Add sound';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
+ let torchEnabled=false,timerDelay=0,beautyEnabled=false,filterIndex=0;
+ $('dcsTorch').addEventListener('click',async()=>{const t=stream?.getVideoTracks()[0];try{const c=t?.getCapabilities?.()||{};if(!c.torch){status('Flash is unavailable on this camera.');return;}torchEnabled=!torchEnabled;await t.applyConstraints({advanced:[{torch:torchEnabled}]});$('dcsTorch').classList.toggle('tool-active',torchEnabled);}catch(e){status('Flash is unavailable on this camera.');}});
+ $('dcsTimer').addEventListener('click',()=>{const v=prompt('Camera timer: enter 0, 3 or 10 seconds',String(timerDelay));if(v===null)return;const n=Number(v);if([0,3,10].includes(n)){timerDelay=n;status(timerDelay?'Shutter timer set to '+timerDelay+' seconds.':'Shutter timer off.');}else status('Choose 0, 3 or 10 seconds.');});
+ $('dcsLayout').addEventListener('click',()=>{root.classList.toggle('layout-grid');status(root.classList.contains('layout-grid')?'Grid framing guide on.':'Grid framing guide off.');});
+ $('dcsEffectButton').addEventListener('click',()=>{$('dcsEffect').focus();$('dcsEffect').click();status('Choose a camera effect from the effects list.');});
+ $('dcsFilterButton').addEventListener('click',()=>{const effects=$('dcsEffect');filterIndex=(filterIndex+1)%effects.options.length;effects.selectedIndex=filterIndex;effects.dispatchEvent(new Event('change',{bubbles:true}));status('Filter: '+effects.options[filterIndex].text+'.');});
+ $('dcsBeautyButton').addEventListener('click',()=>{beautyEnabled=!beautyEnabled;$('dcsEffect').value=beautyEnabled?'contrast(1.04) saturate(1.08) brightness(1.04)':'none';$('dcsEffect').dispatchEvent(new Event('change',{bubbles:true}));$('dcsBeautyButton').classList.toggle('tool-active',beautyEnabled);status(beautyEnabled?'Soft beauty effect on.':'Beauty effect off.');});
+ $('dcsMoreTools').addEventListener('click',()=>{root.classList.toggle('tools-expanded');status(root.classList.contains('tools-expanded')?'Camera tools expanded.':'Camera tools collapsed.');});
+ const delayedShutter=fn=>{if(timerDelay){status('Taking capture in '+timerDelay+' seconds…');setTimeout(fn,timerDelay*1000);}else fn();};
+ $('dcsUpload').addEventListener('click',()=>{close();if(typeof window.__dgCreatePost==='function')window.__dgCreatePost(true);});
+ $('dcsGallery').addEventListener('click',()=>{close();if(typeof window.__dgCreatePost==='function')window.__dgCreatePost(true);});
  $('dcsEffect').addEventListener('change',()=>{if(stream&&!recordedBlob){if(raf)cancelAnimationFrame(raf);draw();}});
- $('dcsRecord').addEventListener('click',startRecording);$('dcsStop').addEventListener('click',stopRecording);$('dcsRetake').addEventListener('click',retake);$('dcsPublish').addEventListener('click',publish);
+ $('dcsRecord').addEventListener('click',()=>delayedShutter(startRecording));$('dcsStop').addEventListener('click',stopRecording);$('dcsRetake').addEventListener('click',retake);$('dcsPublish').addEventListener('click',publish);
  $('dcsClose').addEventListener('click',close);
  $('dcsTrimStart').addEventListener('change',()=>{const n=Math.max(0,Number($('dcsTrimStart').value)||0);if(video.duration)video.currentTime=Math.min(n,video.duration);});
  $('dcsTrimEnd').addEventListener('change',()=>{const n=Math.max(.1,Number($('dcsTrimEnd').value)||video.duration||.1);if(video.duration&&n<=video.duration)video.currentTime=Math.max(0,n-.1);});
