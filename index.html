@@ -2867,7 +2867,7 @@ function dgProfileMarkup(profile){
  const avatarMarkup=avatarUrl?'<img src="'+safe(avatarUrl)+'" alt="'+safe(displayName)+' profile photo">':safe((displayName.trim()[0]||'D').toUpperCase());
  const coverStyle=coverUrl?"background-image:url('"+safe(coverUrl)+"')":"";
  const tiles=media.map(p=>'<button type="button" class="dg-profile-tile" data-profile-video="'+safe(p.id)+'">'+(String(p.mediaType||'').startsWith('video')?'<video muted playsinline preload="metadata" src="'+safe(p.media)+'"></video><span class="dg-profile-tile-play">▶</span>':'<img src="'+safe(p.media)+'" alt="Post image" loading="lazy">')+'</button>').join('');
- return '<section class="dg-creator-page"><div class="dg-creator-cover" style="'+coverStyle+'"><button type="button" class="dg-profile-back" onclick="history.back()" aria-label="Back">‹</button><div class="dg-creator-cover-title"><strong>'+safe(displayName)+'</strong><span>@'+safe(profile.username||'danegrammember')+'</span></div></div><div class="dg-creator-summary"><div class="dg-creator-identity"><div class="dg-creator-avatar">'+avatarMarkup+'</div><div class="dg-creator-live-ring">LIVE</div></div><h2>'+safe(displayName)+(own?premiumProfileMark():'')+'</h2><div class="dg-creator-handle">@'+safe(profile.username||'danegrammember')+'</div><div class="dg-creator-stats"><span><b id="dgFollowingCount">—</b>Following</span><span><b id="dgFollowerCount">—</b>Followers</span><span><b>'+videos.length+'</b>Likes</span></div><div id="dgProfileActionArea" class="dg-creator-actions">'+(own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>')+'</div><div id="dgFollowRequestArea"></div><p class="dg-creator-bio">'+safe(bio)+'</p><div class="dg-creator-badges"><span>✦ Creator</span><span>▣ LIVE</span><span>★ Subscription</span></div><div class="dg-creator-highlights"><button class="dg-creator-highlight"><i>＋</i>Add</button><button class="dg-creator-highlight"><i>♡</i>Highlights</button><button class="dg-creator-highlight"><i>▶</i>Videos</button><button class="dg-creator-highlight"><i>✦</i>Moments</button></div><nav class="dg-creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="videos">▦</button><button type="button" data-profile-tab="liked">♡</button><button type="button" data-profile-tab="reposts">⇄</button></nav><div class="dg-profile-video-grid">'+(tiles||'<div class="dg-profile-empty">Your videos and posts will appear here.</div>')+'</div></div></section>';
+ return '<section class="dg-creator-page"><div class="dg-creator-cover" style="'+coverStyle+'"><button type="button" class="dg-profile-back" onclick="history.back()" aria-label="Back">‹</button><div class="dg-creator-cover-title"><strong>'+safe(displayName)+'</strong><span>@'+safe(profile.username||'danegrammember')+'</span></div></div><div class="dg-creator-summary"><div class="dg-creator-identity"><div class="dg-creator-avatar">'+avatarMarkup+'</div><div class="dg-creator-live-ring">LIVE</div></div><h2>'+safe(displayName)+(own?premiumProfileMark():'')+'</h2><div class="dg-creator-handle">@'+safe(profile.username||'danegrammember')+'</div><div class="dg-creator-stats"><span><b id="dgFollowingCount">—</b>Following</span><span><b id="dgFollowerCount">—</b>Followers</span><span><b>'+items.reduce((total,p)=>total+Number(p.likes||0),0).toLocaleString()+'</b>Likes</span></div><div id="dgProfileActionArea" class="dg-creator-actions">'+(own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>')+'</div><div id="dgFollowRequestArea"></div><p class="dg-creator-bio">'+safe(bio)+'</p><div class="dg-creator-badges"><span>✦ Creator</span><span>▣ LIVE</span><span>★ Subscription</span></div><div class="dg-creator-highlights"><div class="dg-creator-highlight"><i>＋</i>Add</div><div class="dg-creator-highlight"><i>♡</i>Highlights</div><div class="dg-creator-highlight"><i>▶</i>Videos</div><div class="dg-creator-highlight"><i>✦</i>Moments</div></div><nav class="dg-creator-tabs" aria-label="Creator profile sections"><span class="active">▦</span><span>♡</span><span>⇄</span></nav><div class="dg-profile-video-grid">'+(tiles||'<div class="dg-profile-empty">Your videos and posts will appear here.</div>')+'</div></div></section>';
 }
 async function dgLoadProfileSummary(profileId){
  const {data,error}=await supabaseClient.rpc('danegram_get_follow_summary',{p_profile_id:profileId});
@@ -3481,7 +3481,7 @@ window.addEventListener('focus',()=>dgRefreshVisiblePlatformPage());
 
 function dgWatchPage(){
  const videos=(posts||[]).filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
- const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button class="active" type="button" data-watch-tab="foryou">For You</button><button type="button" data-watch-tab="following">Following</button><button type="button" data-watch-tab="community">Community</button><button type="button" data-watch-tab="drama">Drama</button></nav>';
+ const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button type="button" data-watch-tab="drama">Drama</button><button type="button" data-watch-tab="community">Community</button><button type="button" data-watch-tab="following">Following</button><button class="active" type="button" data-watch-tab="foryou">For You</button></nav>';
  if(!videos.length)return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>WATCH</strong>'+tabs+'</header><div class="dg-watch-empty"><div style="font-size:42px">▶</div><h2>Your video world starts here</h2><p>Videos shared on DANEGRAM will appear here.</p><button class="primary" id="dgWatchCreate">Create a video</button></div></section>';
  return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>WATCH</strong>'+tabs+'<button class="dg-watch-search" id="dgWatchSearch" type="button" aria-label="Search creators">⌕</button></header><div class="dg-watch-feed">'+videos.map(p=>{
   const creator=p.name||'DANEGRAM creator',liked=!!p.liked;
@@ -3520,6 +3520,25 @@ function bindPage(){
   $('#dgWatchSearch')?.addEventListener('click',()=>dgOpenMemberSearch());
   $('[data-watch-profile]').forEach(b=>b.addEventListener('click',()=>dgOpenMemberProfile(b.dataset.watchProfile)));
   $('[data-watch-share]').forEach(b=>b.addEventListener('click',()=>{const p=posts.find(x=>String(x.id)===String(b.dataset.watchShare));if(p&&navigator.share)navigator.share({title:'DANEGRAM video',text:p.text||'Watch on DANEGRAM',url:location.href}).catch(()=>{});else if(p&&navigator.clipboard)navigator.clipboard.writeText(location.href).then(()=>alert('Link copied.')).catch(()=>{});}));
+ }
+ if(currentPage==='watch'||currentPage==='video'){
+  $('[data-watch-sound]').forEach(button=>button.addEventListener('click',()=>{
+   const card=button.closest('[data-watch-post]'),video=card?.querySelector('video');if(!video)return;
+   video.muted=!video.muted;button.textContent=video.muted?'♪':'♫';button.setAttribute('aria-label',video.muted?'Unmute video':'Mute video');
+  }));
+  $('[data-watch-tab]').forEach(button=>button.addEventListener('click',()=>{
+   $('[data-watch-tab]').forEach(tab=>tab.classList.toggle('active',tab===button));
+   if(button.dataset.watchTab==='following'){
+    const followed=new Set((following||[]).map(String));
+    $('[data-watch-post]').forEach(card=>{const p=posts.find(x=>String(x.id)===String(card.dataset.watchPost));card.hidden=!!p&&!followed.has(String(p.user_id));});
+   }else if(button.dataset.watchTab==='foryou')$('[data-watch-post]').forEach(card=>card.hidden=false);
+   else alert(button.dataset.watchTab==='community'?'Community video feeds are being connected to DANEGRAM groups.':'Drama categories are being prepared for DANEGRAM Watch.');
+  }));
+ }
+ if(currentPage==='profile'){
+  $('[data-profile-video]').forEach(button=>button.addEventListener('click',()=>{
+   const id=button.dataset.profileVideo;go('watch');setTimeout(()=>{const card=$('[data-watch-post="'+CSS.escape(id)+'"]');card?.scrollIntoView({behavior:'smooth',block:'start'});},80);
+  }));
  }
  if(currentPage==='blue-verification'){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
@@ -4920,11 +4939,11 @@ initializeSupabaseAuth();
    path=user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
    const {error:uploadError}=await supabaseClient.storage.from('danegram-media').upload(path,recordedBlob,{contentType:recordedBlob.type||'video/webm',cacheControl:'3600',upsert:false});
    if(uploadError)throw uploadError;
-   const {error}=await supabaseClient.from('posts').insert({user_id:window.user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
+   const {error}=await supabaseClient.from('posts').insert({user_id:user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
    if(error)throw error;
    status('Your video has been published.');button.textContent='Published';stopTracks();setTimeout(()=>{close();if(typeof loadSharedPosts==='function')loadSharedPosts().then(()=>{if(typeof go==='function')go('watch');});},700);
   }catch(e){
-   if(path)try{await window.supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}
+   if(path)try{await supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}
    status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
   }
  }
@@ -4946,7 +4965,7 @@ initializeSupabaseAuth();
  $('dcsTrimEnd').addEventListener('change',()=>{const n=Math.max(.1,Number($('dcsTrimEnd').value)||video.duration||.1);if(video.duration&&n<=video.duration)video.currentTime=Math.max(0,n-.1);});
  video.addEventListener('timeupdate',()=>{const end=Number($('dcsTrimEnd').value);if(recordedBlob&&end>0&&video.currentTime>=end)video.pause();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
- function open(){if(!window.user||!window.currentSession){if(typeof openAuth==='function')openAuth('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
+ function open(){if(!user||!currentSession){if(typeof authForm==='function')authForm('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
  // Capture before the legacy quick-post handler so Create opens the full studio.
  document.addEventListener('click',e=>{
   const trigger=e.target.closest('#createBtn,[data-page="create"],[data-open-create-studio]');
