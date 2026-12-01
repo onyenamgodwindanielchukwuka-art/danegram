@@ -1725,8 +1725,9 @@ async function dgShowPostReactions(postId){
 }
 function getSortedFeedPosts(){const list=[...posts];if(feedSort==='oldest')list.sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));else if(feedSort==='popular')list.sort((a,b)=>(b.likes||0)-(a.likes||0)||new Date(b.createdAt||0)-new Date(a.createdAt||0));else list.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));return list}
 async function dgLoadDiscoverCreators(){
- const host=$('#dgDiscoverPeople');if(!host||!supabaseClient||!myId())return;
- host.innerHTML='<div class="small muted">Finding people you may know…</div>';
+ const host=$('#dgDiscoverPeople');if(!host)return;if(!supabaseClient||!myId()){host.innerHTML='<div class="small muted">Sign in to discover DANEGRAM members and creators.</div>';return;}
+ host.innerHTML='<div class="small muted" role="status">Finding people you may know…</div>';
+ const peopleWait=setTimeout(()=>{if(host.isConnected&&host.textContent.includes('Finding people'))host.innerHTML='<div class="small muted" role="status">People are taking longer to load. <button type="button" class="dg-discover-retry">Try again</button></div>';host.querySelector('.dg-discover-retry')?.addEventListener('click',dgLoadDiscoverCreators);},12000);
  try{
   const [peopleResult,followsResult,requestsResult]=await Promise.all([
    supabaseClient.from('profiles').select('id,display_name,username,avatar_url,is_private,is_blue_verified').neq('id',myId()).limit(30),
@@ -1778,7 +1779,7 @@ async function dgLoadDiscoverCreators(){
     alert('Could not follow this member: '+(e.message||'Please try again.'));
    }
   }));
- }catch(error){host.innerHTML='<div class="small muted">People discovery is temporarily unavailable.</div>';console.warn('DANEGRAM Discover people:',error.message);}
+ }catch(error){host.innerHTML='<div class="small muted">People discovery is temporarily unavailable. <button type="button" class="dg-discover-retry">Try again</button></div>';host.querySelector('.dg-discover-retry')?.addEventListener('click',dgLoadDiscoverCreators);console.warn('DANEGRAM Discover people:',error.message);}finally{clearTimeout(peopleWait);}
 }
 function homePage(){const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));return `<section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section><section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div><div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
 
@@ -3877,6 +3878,7 @@ function bindPage(){
 
  if(currentPage==='home'){
   loadDgStories();
+  const storyWait=setTimeout(()=>{const strip=$('#dgStoriesStrip');if(strip&&dgStoryLoading){dgStoryLoading=false;dgStoryLoadError='Stories are taking longer to load. Please try again.';strip.innerHTML=dgStoryMarkup();$('#addStory')?.addEventListener('click',createDgStory);strip.querySelectorAll('[data-story-group]').forEach(b=>b.addEventListener('click',()=>openDgStoryGroup(b.dataset.storyGroup)));const retry=document.createElement('button');retry.type='button';retry.className='dg-story-retry';retry.textContent='Retry';retry.addEventListener('click',()=>loadDgStories());strip.appendChild(retry);}},12000);
   dgLoadDiscoverCreators();
   $('#dgDiscoverFindPeople')?.addEventListener('click',()=>dgOpenMemberSearch());
   $('[data-discover-filter]').forEach(button=>button.addEventListener('click',()=>{const filter=button.dataset.discoverFilter;if(filter==='popular'){feedSort='popular';dgDiscoverFilter='all'}else dgDiscoverFilter=filter;render()}));
@@ -3960,7 +3962,7 @@ function dgStoryMarkup(){
  return add+own+cards+(dgStoryLoading?'<span class="small muted" style="align-self:center">Refreshing…</span>':'')+(!dgStoryGroups.length&&!dgStoryLoading?`<span class="small muted" style="align-self:center">${safe(dgStoryLoadError||'No active stories yet. Share the first one.')}</span>`:'');
 }
 async function loadDgStories(){
- const strip=$('#dgStoriesStrip');if(!strip||!supabaseClient||!myId()||dgStoryLoading)return;
+ const strip=$('#dgStoriesStrip');if(!strip)return;if(!supabaseClient||!myId()){dgStoryLoading=false;dgStoryLoadError='Sign in to view community stories.';strip.innerHTML=dgStoryMarkup();$('#addStory')?.addEventListener('click',createDgStory);return;}if(dgStoryLoading)return;
  dgStoryLoadError='';dgStoryLoading=true;strip.innerHTML=dgStoryMarkup();
  if(!dgStoryPollTimer)dgStoryPollTimer=setInterval(()=>{if(currentPage==='home'&&document.visibilityState==='visible')loadDgStories();},60000);
  try{
@@ -5541,6 +5543,64 @@ video { background:#05070b; }
 </style>
 
 
+
+
+<style id="danegram-mobile-readability-repair">
+/* One consistent dark surface system across every module; keep media and form controls intact. */
+#mainContent .feature-card,
+#mainContent .gridcards > .card,
+#mainContent .right-card,
+#mainContent .page-card,
+#mainContent .panel,
+#mainContent .section-card,
+#mainContent .dg-module-card {
+  background:#10151d !important;
+  color:#f3f6fb !important;
+  border:1px solid #273342 !important;
+  box-shadow:0 8px 24px rgba(0,0,0,.2) !important;
+}
+#mainContent .feature-card h1,#mainContent .feature-card h2,
+#mainContent .feature-card h3,#mainContent .feature-card strong,
+#mainContent .feature-card b {color:#f5f7fb !important}
+#mainContent .feature-card p,#mainContent .right-card>p,
+#mainContent .feature-card .muted {color:#aeb9c8 !important}
+#mainContent .feature-card .bigicon {background:#14263a !important;color:#55b4ff !important;border-radius:12px}
+#mainContent .dg-discover-people-heading b {color:#f5f7fb !important}
+#mainContent .dg-discover-people-heading small {color:#aeb9c8 !important}
+#mainContent .dg-discover-person {
+ background:#f5f9fd !important;color:#173b5b !important;border-color:#d8e5ef !important
+}
+#mainContent .dg-discover-person-name {color:#173b5b !important}
+#mainContent .dg-discover-person-name small {color:#526b83 !important}
+#mainContent .dg-story-retry {align-self:center;border:1px solid #34506a;background:#17283a;color:#eaf4ff;border-radius:10px;padding:9px 14px;font-weight:700}
+#mainContent #dgStoriesStrip .small.muted {color:#aeb9c8 !important}
+@media(max-width:760px){
+ .topbar {display:flex !important;align-items:center !important;gap:6px !important;padding:7px 8px !important;min-width:0 !important}
+ .brand-area {display:flex !important;align-items:center !important;gap:6px !important;min-width:0 !important;flex:1 1 auto !important;width:auto !important}
+ .brand-profile-btn {display:flex !important;align-items:center !important;gap:6px !important;min-width:0 !important;flex:0 1 auto !important}
+ .brand-profile-btn .logo {width:38px !important;height:38px !important;min-width:38px !important}
+ .brand-profile-btn .brand {font-size:18px !important;white-space:nowrap !important;letter-spacing:-.4px !important}
+ .brand-area .searchbox {flex:1 1 112px !important;width:auto !important;min-width:72px !important;max-width:128px !important;height:38px !important;padding:0 7px !important;gap:4px !important}
+ .brand-area .searchbox input {width:100% !important;min-width:0 !important;font-size:11px !important}
+ .top-actions {display:flex !important;align-items:center !important;gap:4px !important;flex:0 0 auto !important;min-width:0 !important}
+ .top-actions .circle-btn {width:34px !important;height:34px !important;min-width:34px !important}
+ #mainContent .dg-discover-people-heading b {font-size:17px !important}
+ #mainContent .dg-discover-people-heading small {font-size:12px !important;line-height:1.45}
+ #mainContent .feature-card {min-width:0 !important}
+ #dgCreateStudio .dcs-controls {right:8px !important;top:150px !important;bottom:310px !important;width:70px !important;gap:9px !important;overflow:visible !important}
+ #dgCreateStudio .dcs-controls button:not(#dcsRecord):not(#dcsPhoto):not(#dcsStop):not(#dcsRetake) {width:68px !important;min-width:68px !important;height:52px !important;flex:0 0 52px !important;color:#fff !important;text-shadow:0 1px 3px #000 !important}
+ #dgCreateStudio .dcs-controls button small {display:block !important;color:#fff !important;font-size:10px !important;white-space:nowrap !important}
+ #dgCreateStudio .dcs-modebar {left:8px !important;right:8px !important;bottom:218px !important;overflow-x:auto !important;justify-content:flex-start !important;padding:0 8px !important}
+ #dgCreateStudio .dcs-bottom-media {left:5% !important;right:5% !important;bottom:112px !important}
+ #dgCreateStudio .dcs-bottom-media button span {width:40px !important;height:40px !important}
+}
+@media(max-width:390px){
+ .brand-profile-btn .brand {font-size:16px !important}
+ .brand-profile-btn .logo {width:34px !important;height:34px !important;min-width:34px !important}
+ .brand-area .searchbox {max-width:100px !important;min-width:64px !important}
+ .top-actions .circle-btn {width:31px !important;height:31px !important;min-width:31px !important}
+}
+</style>
 
 </body>
 </html>
