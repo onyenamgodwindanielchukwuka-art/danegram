@@ -1300,7 +1300,16 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 .dg-discover-person-name small{display:block!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
 .dg-discover-person-open{flex:0 0 auto!important}
 @media(max-width:760px){.dg-discover-person{min-width:245px!important;max-width:270px!important}}
-</style>
+/* Community discussions */
+.dg-group-compose{display:flex;flex-direction:column;gap:10px}
+.dg-group-compose textarea{width:100%;min-height:100px;resize:vertical;border:1px solid #d7e6f3;border-radius:14px;padding:12px;font:inherit}
+.dg-group-compose-actions{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.dg-group-compose-actions select{min-height:40px;border:1px solid #d7e6f3;border-radius:10px;padding:7px;background:#fff}
+.dg-group-discussions{display:flex;flex-direction:column;gap:10px}
+.dg-group-post{padding:15px}
+.dg-group-post .post-media{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:12px;margin-top:10px;background:#071a35}
+.dg-group-post .post-head{display:flex;align-items:center;gap:10px}
+.dg-group-post .post-meta{display:block;font-size:11px;color:#687f95;font-weight:400;margin-top:3px}</style>
 <script>
 (async function(){
 // Load Supabase from more than one CDN. If the SDK cannot load, keep the
@@ -2936,7 +2945,7 @@ function dgGroupRoomPage(){
  if(!g)return `<div class="card empty">This community could not be found. <button class="secondary" id="dgBackGroups">Back to communities</button></div>`;
  const state=g.joined?'Member':g.requested?'Request pending':g.privacy==='private'?'Private community':'Public community';
  const action=g.joined?'<button class="secondary" id="dgRoomLeave">Leave community</button>':g.requested?'<button class="secondary" disabled>Request pending</button>':`<button class="primary" id="dgRoomJoin">${g.privacy==='private'?'Request to join':'Join community'}</button>`;
- return `<article class="card right-card"><div class="group-room-head"><div><div class="section-heading" style="margin:0">${safe(g.name)}</div><div class="small muted">${safe(g.category||'General')} · ${Number(g.member_count||0)} members</div></div><button class="secondary" id="dgBackGroups">← All communities</button></div><p>${safe(g.description||'A DANEGRAM community.')}</p><div class="dg-community-meta"><span class="dg-status-chip">${state}</span><span class="dg-status-chip">${g.privacy==='private'?'Private':'Public'}</span>${g.role?`<span class="dg-status-chip confirmed">${safe(g.role)}</span>`:''}</div><div style="margin-top:16px">${action}</div></article><div class="card"><b>Community discussions</b><p class="small muted">Community membership and privacy controls are connected. Group discussions and posts will be enabled here after their dedicated posting permissions are verified.</p></div>`;
+ return `<article class="card right-card"><div class="group-room-head"><div><div class="section-heading" style="margin:0">${safe(g.name)}</div><div class="small muted">${safe(g.category||'General')} · ${Number(g.member_count||0)} members</div></div><button class="secondary" id="dgBackGroups">← All communities</button></div><p>${safe(g.description||'A DANEGRAM community.')}</p><div class="dg-community-meta"><span class="dg-status-chip">${state}</span><span class="dg-status-chip">${g.privacy==='private'?'Private':'Public'}</span>${g.role?`<span class="dg-status-chip confirmed">${safe(g.role)}</span>`:''}</div><div style="margin-top:16px">${action}</div></article><section class="card dg-group-compose" id="dgGroupComposer" ${g.joined?"":"hidden"}><b>Share with your community</b><textarea id="dgGroupPostText" maxlength="5000" placeholder="What is happening in this community?"></textarea><div class="dg-group-compose-actions"><select id="dgGroupPostVisibility"><option value="members">Community members</option><option value="public">Public</option></select><button class="primary" id="dgPublishGroupPost">Publish post</button></div></section><section class="dg-group-discussions"><div class="section-heading">Community discussions</div><div id="dgGroupPosts"><div class="small muted">Loading community posts…</div></div></section>`;
 }
 async function dgLoadMarketplace(){
  if(!supabaseClient||!myId())return;
@@ -3187,6 +3196,16 @@ async function dgToggleGroupMembership(id){
   await dgLoadGroups();dgRenderGroups();
  }catch(e){alert('Could not update community membership: '+dgModuleError(e))}
 }
+async function dgLoadGroupPosts(){
+ const host=$('#dgGroupPosts');if(!host||!activeGroup||!supabaseClient)return;
+ host.innerHTML='<div class="small muted">Loading community discussions…</div>';
+ const {data,error}=await supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,group_post_visibility,created_at').eq('group_id',activeGroup).order('created_at',{ascending:false}).limit(50);
+ if(error){host.innerHTML='<div class="notice">Could not load community discussions: '+safe(dgModuleError(error))+'</div>';return}
+ const rows=data||[],ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];let profiles=[];
+ if(ids.length){const result=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',ids);if(!result.error)profiles=result.data||[]}
+ const byId=new Map(profiles.map(p=>[String(p.id),p]));
+ host.innerHTML=rows.length?rows.map(post=>{const profile=byId.get(String(post.user_id))||{},author=profile.display_name||profile.username||'DANEGRAM member';const media=post.media_url?(post.media_type==='video'?'<video class="post-media" controls playsinline preload="metadata" src="'+safe(post.media_url)+'"></video>':'<img class="post-media" loading="lazy" alt="Community post media" src="'+safe(post.media_url)+'">'):'';return '<article class="card dg-group-post"><div class="post-head">'+avatar(author,'',profile.avatar_url||'')+'<span class="post-author">'+safe(author)+'<small class="post-meta">'+new Date(post.created_at).toLocaleString()+'</small></span></div>'+(post.content?'<div class="post-text">'+safe(post.content)+'</div>':'')+media+'<div class="small muted">Community post · '+(post.group_post_visibility==='public'?'Public':'Members')+'</div></article>'}).join(''):'<div class="card empty">No discussions yet. Start the first conversation in this community.</div>';
+}
 async function dgLoadGroupRoom(){
  if(!activeGroup||!supabaseClient||!myId())return;
  const g=dgCommunityRows.find(x=>String(x.id)===String(activeGroup));if(!g)return;
@@ -3194,6 +3213,12 @@ async function dgLoadGroupRoom(){
  if(membership)membership.innerHTML=g.joined?`<span class="dg-status-chip confirmed">Member · ${safe(g.role||'member')}</span>`:g.requested?'<span class="dg-status-chip">Join request pending</span>':'<span class="small muted">Join this community to participate.</span>';
  $('#dgRoomJoin')?.addEventListener('click',async()=>{await dgToggleGroupMembership(activeGroup);await dgLoadGroups();render()});
  $('#dgRoomLeave')?.addEventListener('click',async()=>{await dgToggleGroupMembership(activeGroup);await dgLoadGroups();render()});
+ if(g.joined)$('#dgPublishGroupPost')?.addEventListener('click',async()=>{
+  const button=$('#dgPublishGroupPost'),content=$('#dgGroupPostText')?.value.trim(),visibility=$('#dgGroupPostVisibility')?.value||'members';if(!content){alert('Write something before publishing.');return}
+  button.disabled=true;button.textContent='Publishing…';
+  try{const {error}=await supabaseClient.from('posts').insert({user_id:myId(),content,media_type:'text',visibility:'public',group_id:activeGroup,group_post_visibility:visibility});if(error)throw error;$('#dgGroupPostText').value='';await dgLoadGroupPosts()}catch(e){alert('Could not publish community post: '+dgModuleError(e))}finally{button.disabled=false;button.textContent='Publish post'}
+ });
+ await dgLoadGroupPosts();
 }
 async function dgRefreshCurrentModule(){
  if(dgModuleBusy||document.visibilityState==='hidden'||!currentSession||!myId())return;
