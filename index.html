@@ -1167,6 +1167,27 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 @media(min-width:761px){.dg-watch-shell{min-height:75vh!important}.dg-watch-card{height:78vh!important}.dg-creator-page{max-width:760px;margin:0 auto!important;border-radius:12px;overflow:hidden}}
 @media(max-width:760px){.dg-watch-shell{margin:0 -8px!important}.dg-watch-card{height:calc(100dvh - 152px)!important}.dg-watch-feed{scroll-snap-type:y mandatory;overflow-y:auto;max-height:calc(100dvh - 150px)}.dg-creator-page{margin:0 -8px!important}}
 </style>
+<style id="dg-reference-finishing-touches">
+.dg-watch-shell{position:relative!important}
+.dg-watch-feed{scroll-snap-type:y mandatory}
+.dg-watch-comments{max-height:65vh;overflow:auto}
+.dg-watch-comments .comment-box{display:flex;gap:8px;position:sticky;bottom:0;background:#fff;padding-top:10px}
+.dg-watch-comments .comment-box input{flex:1;min-width:0}
+#modalBackdrop:has(#postText) .modal{width:min(630px,calc(100vw - 28px));border-radius:22px;overflow:hidden}
+#modalBackdrop:has(#postText) .modal-head{padding:20px 22px;font-size:25px;font-weight:850;color:#10243d;border-bottom:1px solid #e4edf5}
+#modalBackdrop:has(#postText) .modal-body{padding:22px 24px 24px}
+#modalBackdrop:has(#postText) #postText{min-height:150px;border:1px solid #d6dce2;border-radius:14px;padding:16px;font-size:16px}
+#modalBackdrop:has(#postText) #postMediaInput{width:100%;padding:18px;border:1px solid #d6dce2;border-radius:14px;background:#fff}
+#modalBackdrop:has(#postText) #publishPost{float:right;padding:13px 24px;border-radius:16px}
+#dgCreateStudio .dcs-footer-tabs{display:none}
+@media(max-width:760px){
+ #dgCreateStudio .dcs-footer-tabs{position:absolute;z-index:6;bottom:18px;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:42px;color:#aaa;font-weight:850}
+ #dgCreateStudio .dcs-footer-tabs span,#dgCreateStudio .dcs-footer-tabs button{background:transparent;border:0;color:#aaa;padding:8px;font-size:16px}
+ #dgCreateStudio .dcs-footer-tabs .active{color:#fff}
+ #dgCreateStudio.reviewing .dcs-footer-tabs{display:none}
+ #dgCreateStudio .dcs-modebar{bottom:200px}
+}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -3540,6 +3561,14 @@ function bindPage(){
    const id=button.dataset.profileVideo;go('watch');setTimeout(()=>{const card=$('[data-watch-post="'+CSS.escape(id)+'"]');card?.scrollIntoView({behavior:'smooth',block:'start'});},80);
   }));
  }
+ if(currentPage==='watch'||currentPage==='video'){
+  $('[data-action="comment"]').forEach(button=>button.addEventListener('click',()=>{
+   const post=posts.find(p=>String(p.id)===String(button.dataset.id));if(!post)return;
+   const comments=(post.comments||[]).map(c=>renderDgComment(c,post.id)).join('');
+   openModal('Comments',`<div class="dg-watch-comments">${comments||'<p class="muted">No comments yet. Be the first to comment.</p>'}<form id="dgWatchCommentForm" class="comment-box"><input id="dgWatchCommentText" maxlength="2000" placeholder="Add a comment…" aria-label="Add a comment"><button class="primary" type="submit">Send</button></form></div>`);
+   $('#dgWatchCommentForm')?.addEventListener('submit',async e=>{e.preventDefault();const input=$('#dgWatchCommentText');await sendComment(post.id,input?.value||'',null,e.submitter);});
+  }));
+ }
  if(currentPage==='blue-verification'){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
   $('#dgBlueCheckout')?.addEventListener('click',startBlueVerificationCheckout);
@@ -4850,6 +4879,7 @@ initializeSupabaseAuth();
    <div class="dcs-control-row"><button type="button" id="dcsStart" class="primary">Start camera</button><button type="button" id="dcsPublish" class="primary" disabled>Publish video</button></div>
    <p class="dcs-muted">Your video is uploaded to your DANEGRAM media storage and published as a public video post. Camera access is requested only after you open Create Studio.</p>
   </aside>
+  <nav class="dcs-footer-tabs"><span class="active">CAMERA</span><button type="button" id="dcsCreateTab">CREATE</button></nav>
  </div>
 </section>
 <script id="dg-create-studio-module">
@@ -4954,6 +4984,7 @@ initializeSupabaseAuth();
  $('dcsDuration10').addEventListener('click',()=>setCaptureMode('video10'));
  $('dcsTextMode').addEventListener('click',()=>{close();if(typeof createPost==='function')createPost();});
  $('dcsGallery').addEventListener('click',()=>{close();if(typeof createPost==='function')createPost(true);});
+ $('dcsCreateTab').addEventListener('click',()=>{close();if(typeof createPost==='function')createPost();});
  $('dcsStart').addEventListener('click',startCamera);
  $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
  $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
