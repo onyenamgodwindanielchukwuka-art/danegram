@@ -4989,6 +4989,7 @@ $('#settingsBtn')?.addEventListener('click',()=>settingsModal());
 $('#gateSignup')?.addEventListener('click',()=>authForm('signup'));
 $('#gateLogin')?.addEventListener('click',()=>authForm('login'));
 $('#modalClose')?.addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop'){if(dgCall?.pc&&e.currentTarget.classList.contains('dg-call-backdrop'))dgMinimizeCall();else closeModal();}});
+$('#dgMobileSearch')?.addEventListener('click',()=>dgOpenMemberSearch(''));
 $('#globalSearch').addEventListener('click',()=>{if(window.matchMedia('(max-width: 650px)').matches)dgOpenMemberSearch($('#globalSearch').value.trim())});
 $('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dgOpenMemberSearch(e.target.value.trim())}});
 document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.postProfile;if(id)dgOpenMemberProfile(id);else alert('This post does not include a member profile ID.');}));
