@@ -1343,7 +1343,7 @@ video { background:#05070b; }
 </head>
 <body>
 <header class="topbar">
- <div class="brand-area"><button type="button" class="brand-profile-btn" id="brandProfile" aria-label="Open your DANEGRAM profile"><span class="logo"><img src="danegram-app-icon.png" alt="DANEGRAM globe logo"></span><span class="brand-copy"><span class="brand">DANEGRAM</span></span></button><label class="searchbox">⌕ <input id="globalSearch" placeholder="Search DANEGRAM" aria-label="Search DANEGRAM"></label></div>
+ <div class="brand-area"><button type="button" class="brand-profile-btn" id="brandProfile" aria-label="Open your DANEGRAM profile"><span class="logo"><img src="danegram-app-icon.png" alt="DANEGRAM globe logo"></span><span class="brand-copy"><span class="brand">DANEGRAM</span></span></button><label class="searchbox" role="search"><span aria-hidden="true">🔍</span><input id="globalSearch" type="search" placeholder="Search all DANEGRAM" aria-label="Search all DANEGRAM" autocomplete="off"></label></div>
  <nav class="topnav" aria-label="Main navigation">
   <button class="active" data-page="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v10H3z"/></svg></button>
   <button data-page="messages" title="Connect" aria-label="Connect"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg></button>
@@ -1351,7 +1351,7 @@ video { background:#05070b; }
  <div class="top-actions">
   <button class="circle-btn" id="createBtn" title="Create a post" aria-label="Create a post">＋</button>
   <button class="circle-btn top-action-icon" id="dgDesktopHub" title="DANEGRAM Hub" aria-label="DANEGRAM Hub">▦</button>
-  <button class="circle-btn top-action-icon" data-page="watch" title="DANEGRAM Watch" aria-label="DANEGRAM Watch"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5 20 12 7 19.5Z"/></svg></button>
+  <button class="circle-btn top-action-icon" id="notifyBtn" data-page="notifications" title="Notifications" aria-label="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg><i class="badge" id="alertsBadge" hidden>0</i></button>
   <button class="circle-btn top-action-icon" data-page="marketplace" title="Market" aria-label="Market"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="1"/><path d="M4 10h16M4 16h16M10 4v16M16 4v16"/></svg></button>
   <button class="circle-btn top-action-icon" id="settingsBtn" title="Settings and privacy" aria-label="Settings and privacy">⚙</button>
  </div>
@@ -4972,8 +4972,56 @@ $('#settingsBtn')?.addEventListener('click',()=>settingsModal());
 $('#gateSignup')?.addEventListener('click',()=>authForm('signup'));
 $('#gateLogin')?.addEventListener('click',()=>authForm('login'));
 $('#modalClose')?.addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop'){if(dgCall?.pc&&e.currentTarget.classList.contains('dg-call-backdrop'))dgMinimizeCall();else closeModal();}});
-$('#globalSearch').addEventListener('click',()=>{if(window.matchMedia('(max-width: 650px)').matches)dgOpenMemberSearch($('#globalSearch').value.trim())});
-$('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dgOpenMemberSearch(e.target.value.trim())}});
+$('#globalSearch')?.addEventListener('click',e=>{if(window.matchMedia('(max-width: 760px)').matches){e.preventDefault();dgOpenGlobalSearch($('#globalSearch').value.trim())}});
+$('#globalSearch')?.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dgOpenGlobalSearch(e.target.value.trim())}});
+async function dgRunGlobalSearch(rawTerm){
+ const term=String(rawTerm||'').trim().replace(/[%_,]/g,'').slice(0,100);
+ if(term.length<2){openModal('Search DANEGRAM','<p class="muted">Enter at least 2 characters to search people, posts, creators, communities, hashtags and marketplace listings.</p>');return;}
+ openModal('Search all DANEGRAM',`<div class="field"><input id="dgGlobalSearchInput" type="search" value="${safe(term)}" placeholder="Search all DANEGRAM…" aria-label="Search all DANEGRAM"></div><div id="dgGlobalSearchStatus" class="small muted" role="status">Searching DANEGRAM…</div><div id="dgGlobalSearchResults" class="dg-global-search-results"></div>`);
+ const input=$('#dgGlobalSearchInput'),status=$('#dgGlobalSearchStatus'),out=$('#dgGlobalSearchResults');
+ const run=async()=>{
+  const q=input.value.trim().replace(/[%_,]/g,'').slice(0,100);
+  if(q.length<2){status.textContent='Enter at least 2 characters.';out.innerHTML='';return;}
+  status.textContent='Searching people, posts, communities and marketplace…';out.innerHTML='';
+  const like='%'+q+'%';
+  const jobs=[
+   supabaseClient.from('profiles').select('id,display_name,username,bio,avatar_url').or('display_name.ilike.'+like+',username.ilike.'+like+',bio.ilike.'+like).limit(8),
+   supabaseClient.from('posts').select('id,user_id,content,created_at,media_type').ilike('content',like).order('created_at',{ascending:false}).limit(8),
+   supabaseClient.from('social_groups_with_counts').select('id,name,description,category,privacy,member_count').or('name.ilike.'+like+',description.ilike.'+like+',category.ilike.'+like).limit(8),
+   supabaseClient.from('dg_marketplace_listings').select('id,title,description,category,price,currency,status').eq('status','active').or('title.ilike.'+like+',description.ilike.'+like+',category.ilike.'+like).limit(8)
+  ];
+  const settled=await Promise.allSettled(jobs);
+  const rows=settled.map(x=>x.status==='fulfilled'&&!x.value.error?(x.value.data||[]):[]);
+  const [people,foundPosts,communities,products]=rows;
+  const groups=[
+   ['People & creators',people.map(p=>'<button type="button" class="dg-global-result" data-global-kind="person" data-global-id="'+safe(p.id)+'"><b>'+safe(p.display_name||p.username||'DANEGRAM member')+'</b><small>@'+safe(p.username||'member')+'</small></button>').join('')],
+   ['Posts & hashtags',foundPosts.map(p=>'<button type="button" class="dg-global-result" data-global-kind="post" data-global-id="'+safe(p.id)+'"><b>'+safe((p.content||'').slice(0,180)||'Media post')+'</b><small>Open post · '+safe(new Date(p.created_at).toLocaleDateString())+'</small></button>').join('')],
+   ['Communities',communities.map(g=>'<button type="button" class="dg-global-result" data-global-kind="group" data-global-id="'+safe(g.id)+'"><b>'+safe(g.name)+'</b><small>'+safe(g.category||'Community')+' · '+Number(g.member_count||0)+' members</small></button>').join('')],
+   ['Marketplace',products.map(p=>'<button type="button" class="dg-global-result" data-global-kind="product" data-global-id="'+safe(p.id)+'"><b>'+safe(p.title)+'</b><small>'+safe(p.category||'Listing')+' · '+safe(dgMoney(p.price,p.currency))+'</small></button>').join('')]
+  ];
+  const count=rows.reduce((n,a)=>n+a.length,0);
+  status.textContent=count?count+' result(s) across DANEGRAM.':'No matching results found. Try another name, phrase or hashtag.';
+  out.innerHTML=groups.filter(x=>x[1]).map(x=>'<section class="dg-global-result-group"><h3>'+x[0]+'</h3>'+x[1]+'</section>').join('');
+  out.querySelectorAll('[data-global-kind]').forEach(b=>b.addEventListener('click',()=>{
+   const kind=b.dataset.globalKind,id=b.dataset.globalId;closeModal();
+   if(kind==='person')dgOpenMemberProfile(id);
+   else if(kind==='post'){go('home');setTimeout(()=>document.querySelector('[data-post-db-id="'+CSS.escape(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),350);}
+   else if(kind==='group')go('groups');
+   else if(kind==='product')go('marketplace');
+  }));
+ };
+ await run();
+ let timer=null;input.addEventListener('input',()=>{clearTimeout(timer);timer=setTimeout(run,280)});
+}
+function dgOpenGlobalSearch(initial=''){
+ const term=String(initial||'').trim();
+ if(term.length>=2){dgRunGlobalSearch(term);return;}
+ openModal('Search all DANEGRAM',`<div class="field"><label for="dgGlobalSearchInput">Search people, posts, creators, communities, hashtags and marketplace</label><input id="dgGlobalSearchInput" type="search" placeholder="Search all DANEGRAM…" autocomplete="off"></div><div id="dgGlobalSearchStatus" class="small muted">Enter at least 2 characters to search across DANEGRAM.</div><div id="dgGlobalSearchResults" class="dg-global-search-results"></div>`);
+ const input=$('#dgGlobalSearchInput'),status=$('#dgGlobalSearchStatus'),out=$('#dgGlobalSearchResults');input.focus();
+ let timer=null;const run=()=>{clearTimeout(timer);timer=setTimeout(async()=>{const q=input.value.trim();if(q.length<2){status.textContent='Enter at least 2 characters.';out.innerHTML='';return;}closeModal();await dgRunGlobalSearch(q);},320)};
+ input.addEventListener('input',run);
+ input.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();clearTimeout(timer);closeModal();dgRunGlobalSearch(input.value)}});
+}
 document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.postProfile;if(id)dgOpenMemberProfile(id);else alert('This post does not include a member profile ID.');}));
 $('#reportHelp').onclick=()=>openModal('Safety & reporting',`<p>Report impersonation, harassment, scams, harmful content or suspicious accounts.</p><div class="field"><label>What would you like to report?</label><select><option>Impersonation</option><option>Harassment or bullying</option><option>Scam or fraud</option><option>Harmful content</option><option>Other safety concern</option></select></div><div class="field"><label>Details</label><textarea placeholder="Tell us what happened…"></textarea></div><div class="notice">Report submission and human review will be connected to the secure backend.</div><button class="primary full" onclick="closeModal()">Close preview</button>`);
 render();
@@ -5430,5 +5478,33 @@ video { background:#05070b; }
   *,*::before,*::after { scroll-behavior:auto !important;transition:none !important;animation:none !important; }
 }
 </style>
+
+<style id="danegram-telegram-navigation-search">
+:root{--blue:#2aabee!important;--blue2:#229ed9!important;--bg:#0e1621!important;--card:#17212b!important;--text:#f5f7fb!important;--muted:#a6b5c5!important;--line:#253341!important;--soft:#1d2c3a!important;--shadow:0 5px 20px rgba(0,0,0,.22)!important}
+html,body{background:#0e1621!important;color:#f5f7fb!important}
+.topbar{background:#17212b!important;border-bottom:1px solid #253341!important;box-shadow:0 3px 14px #0004!important}
+.topbar .searchbox{background:#0e1621!important;border:1px solid #2a3b4c!important;color:#2aabee!important;border-radius:22px!important}
+.topbar .searchbox input{color:#f5f7fb!important}
+.topbar .searchbox input::placeholder{color:#8fa3b8!important}
+.topbar .circle-btn{background:#1d2c3a!important;border:1px solid #2a3b4c!important;color:#dce8f3!important}
+.topbar .circle-btn:hover{background:#26394a!important}
+.card,.post,.composer,.feature-card,.leftcol,.rightcol .right-card{background:#17212b!important;border-color:#253341!important;color:#f5f7fb!important;box-shadow:0 4px 16px #0003!important}
+.leftcol .sideitem{color:#d6e2ed!important}.leftcol .sideitem:hover,.leftcol .sideitem.active{background:#1d2c3a!important;color:#2aabee!important}
+.bottom-nav.dg-primary-nav{background:#17212b!important;border-top:1px solid #253341!important;box-shadow:0 -5px 18px #0005!important}
+.bottom-nav.dg-primary-nav button{color:#8fa3b8!important;background:transparent!important}
+.bottom-nav.dg-primary-nav button.active,.bottom-nav.dg-primary-nav button[aria-current=page]{color:#2aabee!important;background:#1d2c3a!important}
+.bottom-nav.dg-primary-nav .dg-create-nav>span{background:#2aabee!important;color:#fff!important;box-shadow:0 0 0 5px #2aabee22!important}
+.primary,.dg-send,.dg-newchat{background:#2aabee!important;color:#fff!important;border-color:#2aabee!important}
+.secondary{background:#1d2c3a!important;color:#dce8f3!important;border:1px solid #34495e!important}
+input,textarea,select{background:#0e1621!important;color:#f5f7fb!important;border-color:#34495e!important}
+.muted,.small,.post-meta{color:#a6b5c5!important}
+.dg-global-search-results{display:grid;gap:12px;margin-top:14px}
+.dg-global-result-group{display:grid;gap:6px}
+.dg-global-result-group h3{font-size:13px;letter-spacing:.02em;color:#2aabee;margin:8px 0 2px}
+.dg-global-result{display:flex;flex-direction:column;gap:3px;width:100%;padding:12px 14px;text-align:left;border:1px solid #2a3b4c;border-radius:12px;background:#17212b;color:#f5f7fb}
+.dg-global-result small{color:#9fb0c1}
+@media(max-width:760px){.topbar{background:#17212b!important}.topbar .searchbox{min-width:112px!important;max-width:44vw!important;width:44vw!important;flex:0 1 44vw!important;justify-content:flex-start!important;padding:0 10px!important}.topbar .searchbox span{font-size:15px!important}.topbar .searchbox input{display:block!important;width:100%!important;font-size:12px!important}.topbar .top-actions{gap:5px!important}.topbar .top-actions .circle-btn{width:34px!important;height:34px!important;min-width:34px!important}.dg-primary-nav{display:flex!important}}
+</style>
+
 </body>
 </html>
