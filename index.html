@@ -1344,11 +1344,6 @@ video { background:#05070b; }
 <body>
 <header class="topbar">
  <div class="brand-area"><button type="button" class="brand-profile-btn" id="brandProfile" aria-label="Open your DANEGRAM profile"><span class="logo"><img src="danegram-app-icon.png" alt="DANEGRAM globe logo"></span><span class="brand-copy"><span class="brand">DANEGRAM</span></span></button><label class="searchbox">⌕ <input id="globalSearch" placeholder="Search DANEGRAM" aria-label="Search DANEGRAM"></label></div>
-  <div class="dg-mobile-header-actions" aria-label="Quick actions">
-   <button type="button" id="dgMobileSearch" aria-label="Search DANEGRAM" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
-   <button type="button" id="notifyBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
-   <button type="button" id="accountBtn" aria-label="My profile" title="My profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z"/></svg></button>
-  </div>
  <nav class="topnav" aria-label="Main navigation">
   <button class="active" data-page="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v10H3z"/></svg></button>
   <button data-page="messages" title="Connect" aria-label="Connect"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg></button>
@@ -1738,19 +1733,7 @@ async function dgLoadDiscoverCreators(){
   }));
  }catch(error){host.innerHTML='<div class="small muted">People discovery is temporarily unavailable.</div>';console.warn('DANEGRAM Discover people:',error.message);}
 }
-function homePage(){
- const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));
- return `
-  <section class="dg-discover-intro"><div><h1>Discover</h1><p>Your world, your interests, your connections.</p></div></section>
-  <section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's happening around your world?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section>
-  <section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section>
-  <div class="feed-toolbar"><div class="section-heading">YOUR DISCOVERY FEED</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div>
-  <div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>
-  ${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}
-  ${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}
-  <section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section>
- `;
-}
+function homePage(){const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));return `<section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section><section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div><div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
 
 function groupsPage(){
  return `<div class="section-heading">Groups & Communities</div>
@@ -5497,6 +5480,115 @@ video { background:#05070b; }
  #mainContent .post{border-radius:15px!important}
 }
 @media(min-width:761px){.dg-mobile-header-actions{display:none!important}.dg-discover-intro{padding-top:18px}}
+
+
+/* DANEGRAM unified product theme: one neutral surface system and one blue accent. */
+:root{
+ --blue:#168de2!important;
+ --blue2:#0874c8!important;
+ --bg:#070b10!important;
+ --card:#111820!important;
+ --surface:#111820!important;
+ --surface-soft:#18222e!important;
+ --text:#f3f6fa!important;
+ --muted:#aab5c2!important;
+ --line:#293542!important;
+ --soft:#18222e!important;
+ --green:#168de2!important;
+ --shadow:0 4px 18px rgba(0,0,0,.24)!important;
+ --radius:16px!important;
+ color-scheme:dark;
+}
+html,body{background:#070b10!important;color:#f3f6fa!important}
+body{accent-color:#168de2}
+.topbar{background:#080d14!important;color:#f4f7fb!important;border-bottom:1px solid #263342!important;box-shadow:none!important}
+.brand,.brand-copy,.topbar button,.topbar .circle-btn{color:#f4f7fb!important}
+.searchbox{background:#111b26!important;border:1px solid #2a3b4e!important;color:#dce7f2!important}
+.searchbox input{color:#f3f6fa!important}
+.layout{background:transparent!important}
+.leftcol,.rightcol{background:transparent!important;color:#e8edf4!important}
+.sideitem,.rightcol .card,.card,.composer,.post,.story,.feed-card,.dg-group-banner,.dg-module-empty,.dg-money-card,.dg-market-card,.dg-booking-card,.dg-community-card,.dg-profile-card,.dg-feature-link,.dg-account-switcher,.settings-menu-item,.contact,.notice{
+ background:#111820!important;color:#f3f6fa!important;border-color:#293542!important;box-shadow:none!important
+}
+.card,.post,.composer,.stories,.right-card{border:1px solid #293542!important;border-radius:16px!important}
+.sideitem{color:#dce5ef!important}
+.sideitem:hover,.sideitem.active,.sideitem.selected{background:#182534!important;color:#fff!important}
+.section-heading,h1,h2,h3,h4,.dg-discover-people-heading b,.dg-discover-intro h1{color:#f4f7fb!important}
+p,.muted,.small.muted,.dg-discover-people-heading small,.dg-money-note,.dg-module-empty{color:#aab5c2!important}
+input,select,textarea,.composer-input,.dg-community-comment-entry input,.dg-comment-compose input,.dg-reply-box input{
+ background:#080e15!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+input::placeholder,textarea::placeholder{color:#8e9baa!important;opacity:1}
+label,.field label{color:#dce5ef!important}
+button{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+button.primary,.primary,.dg-create-nav span{
+ background:#168de2!important;border-color:#168de2!important;color:#fff!important
+}
+button.secondary,.secondary,.feed-tools button{
+ background:#182534!important;border:1px solid #34485d!important;color:#e8f1fa!important
+}
+button.secondary:hover,.secondary:hover{background:#203449!important}
+a,.dg-reply-toggle,.comment-count-link{color:#48aaff!important}
+.badge,.notification-badge{background:#168de2!important;color:#fff!important}
+.bottom-nav.dg-primary-nav{background:#080d14!important;border-top:1px solid #263342!important}
+.bottom-nav.dg-primary-nav button{color:#9aa8b7!important}
+.bottom-nav.dg-primary-nav button.active,.bottom-nav.dg-primary-nav button[aria-current=page]{color:#39aaff!important;background:transparent!important}
+.bottom-nav.dg-primary-nav .dg-create-nav span{background:#168de2!important;color:#fff!important;box-shadow:none!important}
+.bottom-nav.dg-primary-nav button.active:after{background:#168de2!important}
+#mainContent .stories .story.add{background:#182534!important;color:#f3f6fa!important}
+#mainContent .stories .story.add .story-label{color:#f3f6fa!important;text-shadow:none!important}
+#mainContent .stories .story.add .addcircle{background:#168de2!important;color:#fff!important}
+.dg-discover-people-heading b{color:#f3f6fa!important;font-size:17px}
+.dg-discover-people-heading small{color:#aab5c2!important}
+.dg-discover-people-heading .secondary{background:#182534!important;color:#fff!important}
+.dg-discover-filters button{background:#111820!important;border:1px solid #344252!important;color:#c4cfda!important}
+.dg-discover-filters button.active{background:#12385a!important;border-color:#168de2!important;color:#fff!important}
+#mainContent .post-media{background:#05080c!important}
+.post-actions,.composer-actions,.feed-toolbar{border-color:#293542!important}
+/* Sign-in, sign-up and all shared dialogs: repair the pale text on white modal. */
+#modalBackdrop .modal,#modalBackdrop .modal-content{
+ background:#111820!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop .modal-head,#modalBackdrop .modal-header{
+ background:#111820!important;color:#f3f6fa!important;border-bottom:1px solid #344252!important
+}
+#modalBackdrop .modal-head *,#modalBackdrop .modal-header *{color:#f3f6fa!important}
+#modalBackdrop .modal-body{background:#0b1118!important;color:#e8edf4!important}
+#modalBackdrop .modal-body p,#modalBackdrop .modal-body label,
+#modalBackdrop .modal-body .field label,#modalBackdrop .modal-body b,
+#modalBackdrop .modal-body strong,#modalBackdrop .modal-body h1,
+#modalBackdrop .modal-body h2,#modalBackdrop .modal-body h3{color:#e8edf4!important}
+#modalBackdrop .modal-body .muted,#modalBackdrop .modal-body .small.muted{color:#aab5c2!important}
+#modalBackdrop .field input,#modalBackdrop .field select,#modalBackdrop .field textarea,
+#modalBackdrop input,#modalBackdrop select,#modalBackdrop textarea{
+ background:#080e15!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop .notice,#modalBackdrop .dg-turnstile-help{
+ background:#142131!important;color:#dce8f4!important;border:1px solid #2d4258!important
+}
+#modalBackdrop .dg-turnstile-wrap{background:#0b1118!important;color:#e8edf4!important}
+#modalBackdrop .dg-password-toggle{background:transparent!important;color:#b8c6d5!important}
+#modalBackdrop .dg-password-toggle svg{stroke:currentColor!important}
+#modalBackdrop .modal-head button,#modalBackdrop #modalClose{
+ background:#182534!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop button.secondary{background:#182534!important;color:#edf4fb!important;border-color:#34485d!important}
+#modalBackdrop button.primary{background:#168de2!important;color:#fff!important;border-color:#168de2!important}
+.auth-gate{background:#070b10!important;color:#f3f6fa!important}
+.auth-gate-card{background:#111820!important;color:#f3f6fa!important;border:1px solid #293542!important}
+.auth-gate-card h1,.auth-gate-card h2,.auth-gate-card p{color:#f3f6fa!important}
+.auth-gate-card .muted{color:#aab5c2!important}
+.auth-gate-card .dg-public-feature,.auth-gate-card .dg-public-features article{background:#18222e!important;border-color:#293542!important;color:#e8edf4!important}
+.dg-public-hero{background:#0d1723!important;color:#f3f6fa!important;border-color:#293542!important}
+.dg-public-hero h1,.dg-public-hero p{color:#f3f6fa!important}
+@media(max-width:760px){
+ .topbar{background:#080d14!important}
+ .layout{background:transparent!important}
+ .leftcol,.rightcol{display:none!important}
+ .maincol{width:100%!important}
+ .bottom-nav.dg-primary-nav{background:#080d14!important}
+ #modalBackdrop .modal{background:#111820!important;color:#f3f6fa!important}
+}
 
 </style>
 </body>
