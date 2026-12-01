@@ -3435,6 +3435,12 @@ else if(currentPage==='messages')m.innerHTML=`<section class="dg-inbox-page"><he
 else m.innerHTML=pageTemplate('DANEGRAM','Connect, share and grow together.',[['🌍','Community','Find your people.']]);
 $('#dgAdminCenterNav')?.toggleAttribute('hidden',!dgCompanyOwnerAccess);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===currentPage);if(['wallet','earnings'].includes(b.dataset.page))b.hidden=false});$('#messengerBtn')?.classList.toggle('active',currentPage==='messages');$('#notifyBtn')?.classList.toggle('active',currentPage==='notifications');$('#accountBtn')?.classList.toggle('active',currentPage==='profile');bindPage()}
 function bindPage(){
+ if(currentPage==='watch'||currentPage==='video'){
+  $('#dgWatchCreate')?.addEventListener('click',()=>createPost());
+  $('#dgWatchSearch')?.addEventListener('click',()=>dgOpenMemberSearch());
+  $('[data-watch-profile]').forEach(b=>b.addEventListener('click',()=>dgOpenMemberProfile(b.dataset.watchProfile)));
+  $('[data-watch-share]').forEach(b=>b.addEventListener('click',()=>{const p=posts.find(x=>String(x.id)===String(b.dataset.watchShare));if(p&&navigator.share)navigator.share({title:'DANEGRAM video',text:p.text||'Watch on DANEGRAM',url:location.href}).catch(()=>{});else if(p&&navigator.clipboard)navigator.clipboard.writeText(location.href).then(()=>alert('Link copied.')).catch(()=>{});}));
+ }
  if(currentPage==='blue-verification'){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
   $('#dgBlueCheckout')?.addEventListener('click',startBlueVerificationCheckout);
