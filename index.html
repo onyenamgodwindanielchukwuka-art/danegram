@@ -3238,12 +3238,11 @@ async function dgLoadGroupPosts(){
 }
 async function dgCreateCommunityComment(postId,parentId){
  const input=parentId?$('#dgReplyText_'+parentId):$('#dgCommentText_'+postId),content=input?.value.trim();if(!content)return;
- try{const {error}=await supabaseClient.from('comments').insert({post_id:postId,user_id:myId(),content,parent_comment_id:parentId||null});if(error)throw error;input.value='';await dgCreateCommunityNotification(postId,parentId?'comment_reply':'comment',parentId);await dgLoadGroupPosts()}catch(e){alert('Could not send comment: '+dgModuleError(e))}
+ try{const {error}=await supabaseClient.from('comments').insert({post_id:postId,user_id:myId(),content,parent_comment_id:parentId||null});if(error)throw error;input.value='';await dgLoadGroupPosts()}catch(e){alert('Could not send comment: '+dgModuleError(e))}
 }
 async function dgToggleCommunityReaction(kind,id,type){
  const table=kind==='post'?'post_reactions':'comment_reactions',key=kind==='post'?'post_id':'comment_id';
  try{const {data,error}=await supabaseClient.from(table).select('id,reaction_type').eq(key,id).eq('user_id',myId()).maybeSingle();if(error)throw error;if(data){const del=await supabaseClient.from(table).delete().eq('id',data.id);if(del.error)throw del.error;if(data.reaction_type!==type){const ins=await supabaseClient.from(table).insert({[key]:id,user_id:myId(),reaction_type:type});if(ins.error)throw ins.error}}else{const ins=await supabaseClient.from(table).insert({[key]:id,user_id:myId(),reaction_type:type});if(ins.error)throw ins.error}
- if(kind==='post'){const post=window.dgCommunityPostCache?.find(p=>String(p.id)===String(id));if(post&&String(post.user_id)!==String(myId()))await dgInsertCommunityNotification(post.user_id,'post_reaction','Someone reacted to your community post',id)}else{const comment=window.dgCommunityCommentCache?.find(c=>String(c.id)===String(id));if(comment&&String(comment.user_id)!==String(myId()))await dgInsertCommunityNotification(comment.user_id,'comment_reaction','Someone reacted to your comment',id)}
  await dgLoadGroupPosts()}catch(e){alert('Could not save reaction: '+dgModuleError(e))}
 }
 async function dgInsertCommunityNotification(userId,type,content,destinationId){
@@ -3279,7 +3278,7 @@ async function dgDeleteCommunityPost(postId){
  const post=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));if(!post||String(post.user_id)!==String(myId()))return;
  openModal('Delete community post','<p>This will permanently delete this post and its comments. Continue?</p><div class="modal-actions"><button class="secondary" id="dgDeletePostCancel">Cancel</button><button class="primary" id="dgDeletePostConfirm">Delete post</button></div>');
  $('#dgDeletePostCancel')?.addEventListener('click',closeModal);
- $('#dgDeletePostConfirm')?.addEventListener('click',async()=>{const button=$('#dgDeletePostConfirm');button.disabled=true;button.textContent='Deleting…';try{const {error}=await supabaseClient.from('posts').delete().eq('id',post.id).eq('user_id',myId());if(error)throw error;const check=await supabaseClient.from('posts').select('id').eq('id',post.id).maybeSingle();if(check.error)throw check.error;if(check.data)throw new Error('The database did not confirm deletion. Check the posts DELETE permission.');closeModal();await dgLoadGroupPosts()}catch(e){alert('Could not delete post: '+dgModuleError(e));button.disabled=false;button.textContent='Delete post'}});
+ $('#dgDeletePostConfirm')?.addEventListener('click',async()=>{const button=$('#dgDeletePostConfirm');button.disabled=true;button.textContent='Deleting…';try{const {data,error}=await supabaseClient.from('posts').delete().eq('id',post.id).eq('user_id',myId()).select('id');if(error)throw error;if(!data?.length)throw new Error('No post was deleted. Confirm you are signed in as the post owner and that the post is still present.');closeModal();await dgLoadGroupPosts()}catch(e){alert('Could not delete post: '+dgModuleError(e));button.disabled=false;button.textContent='Delete post'}});
 }
 async function dgReportCommunityPost(postId){
  const post=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));if(!post)return;
