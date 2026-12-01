@@ -1344,6 +1344,11 @@ video { background:#05070b; }
 <body>
 <header class="topbar">
  <div class="brand-area"><button type="button" class="brand-profile-btn" id="brandProfile" aria-label="Open your DANEGRAM profile"><span class="logo"><img src="danegram-app-icon.png" alt="DANEGRAM globe logo"></span><span class="brand-copy"><span class="brand">DANEGRAM</span></span></button><label class="searchbox">⌕ <input id="globalSearch" placeholder="Search DANEGRAM" aria-label="Search DANEGRAM"></label></div>
+  <div class="dg-mobile-header-actions" aria-label="Quick actions">
+   <button type="button" id="dgMobileSearch" aria-label="Search DANEGRAM" title="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg></button>
+   <button type="button" id="notifyBtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
+   <button type="button" id="accountBtn" aria-label="My profile" title="My profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Z"/></svg></button>
+  </div>
  <nav class="topnav" aria-label="Main navigation">
   <button class="active" data-page="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5v10H3z"/></svg></button>
   <button data-page="messages" title="Connect" aria-label="Connect"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-9 8.5 9.5 9.5 0 0 1-4-.9L3 21l1.7-4.3A8.2 8.2 0 0 1 3 11.5 8.5 8.5 0 0 1 12 3a8.5 8.5 0 0 1 9 8.5Z"/></svg></button>
@@ -1733,7 +1738,19 @@ async function dgLoadDiscoverCreators(){
   }));
  }catch(error){host.innerHTML='<div class="small muted">People discovery is temporarily unavailable.</div>';console.warn('DANEGRAM Discover people:',error.message);}
 }
-function homePage(){const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));return `<section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section><section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div><div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
+function homePage(){
+ const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));
+ return `
+  <section class="dg-discover-intro"><div><h1>Discover</h1><p>Your world, your interests, your connections.</p></div></section>
+  <section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's happening around your world?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section>
+  <section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section>
+  <div class="feed-toolbar"><div class="section-heading">YOUR DISCOVERY FEED</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div>
+  <div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>
+  ${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}
+  ${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}
+  <section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section>
+ `;
+}
 
 function groupsPage(){
  return `<div class="section-heading">Groups & Communities</div>
@@ -5429,6 +5446,57 @@ video { background:#05070b; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;transition:none !important;animation:none !important; }
 }
+
+/* Reference-led DANEGRAM layout: rebuild hierarchy and placement, not only colour. */
+.dg-mobile-header-actions{display:none}
+.dg-mobile-header-actions button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:transparent;color:#f5f7fb;border:1px solid #283545}
+.dg-mobile-header-actions svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dg-discover-intro{padding:14px 2px 12px}
+.dg-discover-intro h1{font-size:27px;line-height:1.15;letter-spacing:-.7px;margin:0 0 5px;font-weight:850;color:#f7f9fc}
+.dg-discover-intro p{font-size:14px;line-height:1.45;margin:0;color:#aeb7c4}
+#mainContent .composer{padding:14px 15px}
+#mainContent .composer-input{min-height:44px;border:1px solid #293747;background:#090e15;color:#c5ced9;border-radius:13px}
+#mainContent .composer-actions{border-top:1px solid #25303c}
+#mainContent .stories{padding:12px;gap:11px}
+#mainContent .stories .story{height:145px;width:94px;border-radius:13px}
+#mainContent .stories .story.add{background:#18212d!important;color:#f5f7fb!important}
+#mainContent .stories .story.add .addcircle{margin:65px auto 5px}
+#mainContent .stories .story-label{color:#eaf2fb!important;text-shadow:none!important}
+.feed-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 2px 10px}
+.feed-toolbar .section-heading{font-size:12px;letter-spacing:1px;font-weight:800;margin:0;color:#9eabba}
+.feed-tools{display:flex;align-items:center;gap:7px}
+.feed-tools select{max-width:105px;padding:6px 8px;font-size:12px}
+.feed-tools button{padding:7px 10px;font-size:12px}
+.dg-discover-filters{display:flex;gap:7px;overflow-x:auto;padding:1px 0 12px;scrollbar-width:none}
+.dg-discover-filters::-webkit-scrollbar{display:none}
+.dg-discover-filters button{flex:none;border:1px solid #293747;background:#101720;color:#aeb9c7;border-radius:22px;padding:8px 13px;font-size:12px;font-weight:700}
+.dg-discover-filters button.active{background:#12395b;border-color:#1e83ce;color:#fff}
+#mainContent .post{padding:13px;margin-bottom:14px}
+#mainContent .post-media{max-height:620px;object-fit:contain;background:#020407;border-radius:12px}
+.dg-discover-people-card{padding:14px}
+.dg-discover-people-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dg-discover-people-heading span{display:grid;gap:3px}
+.dg-discover-people-heading small{font-size:12px;color:#9eabba}
+@media(max-width:760px){
+ .topbar{min-height:62px!important;height:auto!important;padding:8px 13px!important;display:flex!important;flex-wrap:nowrap!important;gap:9px!important;background:#05070b!important;border-bottom:1px solid #202a36!important;box-shadow:none!important}
+ .brand-area{min-width:0!important;flex:1 1 auto!important;gap:0!important}
+ .brand-profile-btn{display:flex!important;align-items:center!important;gap:8px!important;background:transparent!important;padding:0!important;min-width:0!important}
+ .brand-profile-btn .logo{width:31px!important;height:31px!important;flex:none!important}
+ .brand-profile-btn .brand{font-size:19px!important;letter-spacing:-.6px!important;color:#f7f9fc!important}
+ .brand-area .searchbox{display:none!important}
+ .dg-mobile-header-actions{display:flex!important;align-items:center!important;gap:5px!important;flex:none!important}
+ .dg-mobile-header-actions button{width:36px!important;height:36px!important;min-width:36px!important}
+ .topnav,.top-actions{display:none!important}
+ .layout{margin:0 auto!important;padding:0 13px 16px!important}
+ .maincol{width:100%!important}
+ .dg-discover-intro{padding:17px 2px 12px}
+ .dg-discover-intro h1{font-size:28px}
+ .dg-discover-intro p{font-size:14px}
+ .feed-toolbar{align-items:flex-start}
+ #mainContent .post{border-radius:15px!important}
+}
+@media(min-width:761px){.dg-mobile-header-actions{display:none!important}.dg-discover-intro{padding-top:18px}}
+
 </style>
 </body>
 </html>
