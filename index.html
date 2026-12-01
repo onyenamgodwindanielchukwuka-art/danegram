@@ -4665,5 +4665,155 @@ initializeSupabaseAuth();
  window.addEventListener('pagehide',()=>document.querySelectorAll('video.post-media').forEach(v=>v.pause()));
 })();
 </script>
+
+<style id="dg-create-studio-styles">
+#dgCreateStudio{position:fixed;inset:0;z-index:9999;background:#030914;color:#f5f9ff;display:none;overflow:auto;font-family:inherit}
+#dgCreateStudio.open{display:block}
+#dgCreateStudio .dcs-top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#071a35;border-bottom:1px solid #163b63;position:sticky;top:0;z-index:3}
+#dgCreateStudio .dcs-brand{font-weight:900;letter-spacing:.5px;color:#fff}
+#dgCreateStudio button,#dgCreateStudio select,#dgCreateStudio input{font:inherit}
+#dgCreateStudio button{cursor:pointer;border:1px solid #23527d;background:#102b4b;color:#f5f9ff;border-radius:12px;padding:10px 14px;font-weight:750}
+#dgCreateStudio button.primary{background:linear-gradient(110deg,#087cf0,#08bce9);border:0;color:#fff}
+#dgCreateStudio button:disabled{opacity:.45;cursor:not-allowed}
+#dgCreateStudio .dcs-wrap{max-width:1100px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:18px}
+#dgCreateStudio .dcs-preview{position:relative;background:#000;border:1px solid #163b63;border-radius:20px;overflow:hidden;min-height:380px;display:grid;place-items:center}
+#dgCreateStudio video{display:block;width:100%;max-height:70vh;aspect-ratio:9/16;object-fit:contain;background:#000}
+#dgCreateStudio canvas{display:none}
+#dgCreateStudio .dcs-live-label{position:absolute;left:14px;top:14px;background:#071a35d9;border:1px solid #28608d;padding:6px 10px;border-radius:30px;font-size:12px}
+#dgCreateStudio .dcs-side{background:#071a35;border:1px solid #163b63;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:13px}
+#dgCreateStudio .dcs-side h2{margin:0;font-size:20px}
+#dgCreateStudio .dcs-muted{color:#a9c4dc;font-size:13px}
+#dgCreateStudio .dcs-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px}
+#dgCreateStudio .dcs-control-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dgCreateStudio select,#dgCreateStudio textarea,#dgCreateStudio input[type=range]{width:100%;background:#030d1b;color:#fff;border:1px solid #23527d;border-radius:10px;padding:10px}
+#dgCreateStudio textarea{min-height:95px;resize:vertical}
+#dgCreateStudio .dcs-status{min-height:22px;color:#8edcff;font-size:13px}
+#dgCreateStudio .dcs-record{width:64px;height:64px;border-radius:50%;padding:0;border:4px solid #b8dfff;background:#e11d48}
+#dgCreateStudio .dcs-record.recording{background:#f8fafc;box-shadow:0 0 0 7px #e11d4840}
+#dgCreateStudio .dcs-trim{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dgCreateStudio .dcs-trim label{font-size:12px;color:#a9c4dc}
+#dgCreateStudio .dcs-hidden{display:none!important}
+@media(max-width:760px){#dgCreateStudio .dcs-wrap{grid-template-columns:1fr;padding:10px}#dgCreateStudio .dcs-preview{min-height:0}#dgCreateStudio video{height:min(58vh,620px);max-height:620px}#dgCreateStudio .dcs-side{padding:13px}}
+</style>
+<section id="dgCreateStudio" aria-label="DANEGRAM Create Studio" aria-modal="true" role="dialog">
+ <header class="dcs-top"><div class="dcs-brand">DANEGRAM <span style="color:#14b8f2">CREATE STUDIO</span></div><button type="button" id="dcsClose" aria-label="Close Create Studio">✕ Close</button></header>
+ <div class="dcs-wrap">
+  <div>
+   <div class="dcs-preview"><video id="dcsVideo" autoplay muted playsinline></video><canvas id="dcsCanvas"></canvas><span class="dcs-live-label" id="dcsLiveLabel">CAMERA PREVIEW</span></div>
+   <div class="dcs-controls">
+    <button type="button" id="dcsFlip">↻ Switch camera</button>
+    <button type="button" id="dcsMute">♫ Sound on</button>
+    <button type="button" id="dcsTorch" disabled title="Torch is not available on every device">☼ Flash</button>
+    <button type="button" id="dcsRecord" class="dcs-record" aria-label="Start recording"></button>
+    <button type="button" id="dcsStop" disabled>■ Stop</button>
+    <button type="button" id="dcsRetake" disabled>↺ Retake</button>
+   </div>
+  </div>
+  <aside class="dcs-side">
+   <div><h2>Create something worth sharing.</h2><p class="dcs-muted">Record a video with your camera, choose an effect, review it and publish it to DANEGRAM.</p></div>
+   <label class="dcs-muted" for="dcsEffect">Camera effect</label>
+   <select id="dcsEffect"><option value="none">Natural</option><option value="contrast(1.12) saturate(1.18)">Vivid</option><option value="sepia(.28) saturate(1.15)">Warm</option><option value="grayscale(1)">Black &amp; white</option><option value="contrast(1.18) saturate(.82) brightness(.94)">Cinema</option></select>
+   <label class="dcs-muted" for="dcsCaption">Caption</label>
+   <textarea id="dcsCaption" maxlength="5000" placeholder="Tell your world what this video is about…"></textarea>
+   <div id="dcsTrimPanel" class="dcs-hidden">
+    <strong>Trim preview</strong><p class="dcs-muted">Choose the section to preview. The original recording is retained for publishing.</p>
+    <div class="dcs-trim"><label>Start (seconds)<input id="dcsTrimStart" type="number" min="0" step=".1" value="0"></label><label>End (seconds)<input id="dcsTrimEnd" type="number" min="0" step=".1" value="0"></label></div>
+   </div>
+   <div id="dcsStatus" class="dcs-status" role="status" aria-live="polite">Allow camera and microphone access to begin.</div>
+   <div class="dcs-control-row"><button type="button" id="dcsStart" class="primary">Start camera</button><button type="button" id="dcsPublish" class="primary" disabled>Publish video</button></div>
+   <p class="dcs-muted">Your video is uploaded to your DANEGRAM media storage and published as a public video post. Camera access is requested only after you open Create Studio.</p>
+  </aside>
+ </div>
+</section>
+<script id="dg-create-studio-module">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const root=$('dgCreateStudio'),video=$('dcsVideo'),canvas=$('dcsCanvas'),ctx=canvas.getContext('2d');
+ let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='user',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null;
+ const status=s=>{const el=$('dcsStatus');if(el)el.textContent=s};
+ const stopTracks=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(raf)cancelAnimationFrame(raf);raf=0;};
+ const revoke=()=>{if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}};
+ const close=()=>{if(recording&&recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();root.classList.remove('open');document.body.style.overflow='';revoke();recordedBlob=null;video.srcObject=null;video.removeAttribute('src');video.controls=false;};
+ const draw=()=>{
+  if(!stream||video.readyState<2)return;
+  const w=720,h=1280;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  ctx.save();ctx.clearRect(0,0,w,h);ctx.filter=$('dcsEffect').value;
+  const vw=video.videoWidth||w,vh=video.videoHeight||h,scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,sx=(vw-sw)/2,sy=(vh-sh)/2;
+  ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.restore();
+  raf=requestAnimationFrame(draw);
+ };
+ async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){status('This browser does not support camera access. Open DANEGRAM in an updated browser.');return;}
+  stopTracks();video.srcObject=null;video.removeAttribute('src');video.controls=false;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:facing},width:{ideal:1080},height:{ideal:1920}}});
+   video.srcObject=stream;video.muted=true;await video.play().catch(()=>{});
+   $('dcsStart').textContent='Restart camera';$('dcsRecord').disabled=false;$('dcsFlip').disabled=false;
+   const track=stream.getVideoTracks()[0];const caps=track?.getCapabilities?.()||{};
+   $('dcsTorch').disabled=!caps.torch;
+   if(raf)cancelAnimationFrame(raf);draw();status('Camera ready. Choose an effect and press the red button to record.');
+  }catch(e){status(e.name==='NotAllowedError'?'Camera or microphone permission was denied. Allow access in your browser settings and try again.':'Could not start the camera: '+(e.message||'Please try again.'));}
+ }
+ function setButtons(){
+  $('dcsStop').disabled=!recording;$('dcsRecord').disabled=recording||!stream;
+  $('dcsRetake').disabled=!recordedBlob;$('dcsPublish').disabled=!recordedBlob;
+  $('dcsRecord').classList.toggle('recording',recording);
+ }
+ function startRecording(){
+  if(!stream){status('Start the camera first.');return;}
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));
+  try{
+   const output=canvas.captureStream(30);if(!muted)stream.getAudioTracks().forEach(t=>output.addTrack(t));
+   recorder=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+   recorder.onstop=()=>{
+    recordedBlob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});revoke();recordedUrl=URL.createObjectURL(recordedBlob);
+    video.srcObject=null;video.src=recordedUrl;video.controls=true;video.muted=false;
+    $('dcsLiveLabel').textContent='RECORDING PREVIEW';$('dcsTrimPanel').classList.remove('dcs-hidden');
+    $('dcsTrimEnd').value=String(Math.max(.1,video.duration||0));setButtons();status('Recording ready. Review your video, add a caption and publish when ready.');
+   };
+   recorder.start(250);recording=true;startedAt=Date.now();setButtons();status('Recording… '+(muted?'Microphone muted.':'Sound is being recorded.'));
+  }catch(e){status('Recording is not supported on this browser: '+(e.message||''));}
+ }
+ function stopRecording(){if(recorder&&recorder.state!=='inactive'){recording=false;recorder.stop();}setButtons();}
+ function retake(){recordedBlob=null;revoke();$('dcsTrimPanel').classList.add('dcs-hidden');$('dcsLiveLabel').textContent='CAMERA PREVIEW';video.controls=false;video.src='';video.srcObject=stream;if(stream)video.play().catch(()=>{});setButtons();status('Ready for another take.');}
+ async function publish(){
+  if(!recordedBlob){status('Record a video before publishing.');return;}
+  if(!supabaseClient||!user||!currentSession){status('Please sign in again before publishing.');return;}
+  const button=$('dcsPublish');button.disabled=true;button.textContent='Uploading…';status('Uploading your video to DANEGRAM…');
+  let path=null;
+  try{
+   const ext=recordedBlob.type.includes('mp4')?'mp4':'webm';
+   path=user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await supabaseClient.storage.from('danegram-media').upload(path,recordedBlob,{contentType:recordedBlob.type||'video/webm',cacheControl:'3600',upsert:false});
+   if(uploadError)throw uploadError;
+   const {error}=await supabaseClient.from('posts').insert({user_id:window.user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
+   if(error)throw error;
+   status('Your video has been published.');button.textContent='Published';stopTracks();setTimeout(()=>{close();if(typeof loadSharedPosts==='function')loadSharedPosts().then(()=>{if(typeof go==='function')go('watch');});},700);
+  }catch(e){
+   if(path)try{await window.supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}
+   status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
+  }
+ }
+ $('dcsStart').addEventListener('click',startCamera);
+ $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
+ $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
+ $('dcsTorch').addEventListener('click',async()=>{const t=stream?.getVideoTracks()[0];try{const c=t?.getCapabilities?.()||{};if(c.torch)await t.applyConstraints({advanced:[{torch:true}]});}catch(e){status('Flash is unavailable on this camera.');}});
+ $('dcsEffect').addEventListener('change',()=>{if(stream&&!recordedBlob){if(raf)cancelAnimationFrame(raf);draw();}});
+ $('dcsRecord').addEventListener('click',startRecording);$('dcsStop').addEventListener('click',stopRecording);$('dcsRetake').addEventListener('click',retake);$('dcsPublish').addEventListener('click',publish);
+ $('dcsClose').addEventListener('click',close);
+ $('dcsTrimStart').addEventListener('change',()=>{const n=Math.max(0,Number($('dcsTrimStart').value)||0);if(video.duration)video.currentTime=Math.min(n,video.duration);});
+ $('dcsTrimEnd').addEventListener('change',()=>{const n=Math.max(.1,Number($('dcsTrimEnd').value)||video.duration||.1);if(video.duration&&n<=video.duration)video.currentTime=Math.max(0,n-.1);});
+ video.addEventListener('timeupdate',()=>{const end=Number($('dcsTrimEnd').value);if(recordedBlob&&end>0&&video.currentTime>=end)video.pause();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
+ function open(){if(!window.user||!window.currentSession){if(typeof openAuth==='function')openAuth('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
+ // Capture before the legacy quick-post handler so Create opens the full studio.
+ document.addEventListener('click',e=>{
+  const trigger=e.target.closest('#createBtn,[data-page="create"],[data-open-create-studio]');
+  if(!trigger)return;e.preventDefault();e.stopImmediatePropagation();open();
+ },true);
+ window.openDgCreateStudio=open;
+})();
+</script>
+
 </body>
 </html>
