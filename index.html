@@ -1729,27 +1729,19 @@ async function dgLoadDiscoverCreators(){
  host.innerHTML='<div class="small muted" role="status">Finding people you may know…</div>';
  const peopleWait=setTimeout(()=>{if(host.isConnected&&host.textContent.includes('Finding people'))host.innerHTML='<div class="small muted" role="status">People are taking longer to load. <button type="button" class="dg-discover-retry">Try again</button></div>';host.querySelector('.dg-discover-retry')?.addEventListener('click',dgLoadDiscoverCreators);},12000);
  try{
-  const [peopleResult,followsResult,requestsResult]=await Promise.all([
+  const [peopleSettled,followsSettled,requestsSettled]=await Promise.allSettled([
    supabaseClient.from('profiles').select('id,display_name,username,avatar_url,is_private,is_blue_verified').neq('id',myId()).limit(30),
    supabaseClient.from('follows').select('following_id').eq('follower_id',myId()),
    supabaseClient.from('follow_requests').select('recipient_id').eq('requester_id',myId()).eq('status','pending')
   ]);
+  if(peopleSettled.status!=='fulfilled')throw peopleSettled.reason;
+  const peopleResult=peopleSettled.value;
   if(peopleResult.error)throw peopleResult.error;
-  if(followsResult.error)throw followsResult.error;
-  if(requestsResult.error)throw requestsResult.error;
-  const followedIds=(followsResult.data||[]).map(x=>x.following_id);
-  const followed=new Set(followedIds),requested=new Set((requestsResult.data||[]).map(x=>x.recipient_id));
-  let mutualCounts=new Map();
-  if(followedIds.length){
-   const {data:mutualRows,error:mutualError}=await supabaseClient.from('follows').select('follower_id,following_id').in('follower_id',followedIds);
-   if(!mutualError){
-    for(const row of mutualRows||[]){
-     if(row.following_id===myId()||followed.has(row.following_id))continue;
-     mutualCounts.set(row.following_id,(mutualCounts.get(row.following_id)||0)+1);
-    }
-   }else console.info('DANEGRAM mutual-connection ranking unavailable:',mutualError.message);
-  }
-  const people=(peopleResult.data||[]).sort((a,b)=>(mutualCounts.get(b.id)||0)-(mutualCounts.get(a.id)||0));
+  // Optional relationship queries must not prevent member suggestions from appearing.
+  const followsData=followsSettled.status==='fulfilled'&&!followsSettled.value.error?(followsSettled.value.data||[]):[];
+  const requestsData=requestsSettled.status==='fulfilled'&&!requestsSettled.value.error?(requestsSettled.value.data||[]):[];
+  const followed=new Set(followsData.map(x=>x.following_id)),requested=new Set(requestsData.map(x=>x.recipient_id));
+  const people=(peopleResult.data||[]);
   host.innerHTML=people.length?people.slice(0,12).map(person=>{
    const id=safe(person.id),name=safe(person.display_name||person.username||'DANEGRAM member'),username=safe(person.username||'member');
    const state=followed.has(person.id)?'following':requested.has(person.id)?'requested':'follow';
@@ -3963,10 +3955,13 @@ function dgStoryMarkup(){
 }
 async function loadDgStories(){
  const strip=$('#dgStoriesStrip');if(!strip)return;if(!supabaseClient||!myId()){dgStoryLoading=false;dgStoryLoadError='Sign in to view community stories.';strip.innerHTML=dgStoryMarkup();$('#addStory')?.addEventListener('click',createDgStory);return;}if(dgStoryLoading)return;
- dgStoryLoadError='';dgStoryLoading=true;strip.innerHTML=dgStoryMarkup();
+ dgStoryLoadError='';dgStoryLoading=true;
+ // Keep already-loaded stories visible while background refreshes are running.
+ if(!dgStoryGroups.length)strip.innerHTML='<button type="button" class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></button><span class="small muted" role="status" style="align-self:center">Loading stories…</span>';
  if(!dgStoryPollTimer)dgStoryPollTimer=setInterval(()=>{if(currentPage==='home'&&document.visibilityState==='visible')loadDgStories();},60000);
  try{
-  const {data:rows,error}=await supabaseClient.from('stories').select('id,user_id,media_path,media_type,caption,visibility,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).limit(150);
+  const storyQuery=supabaseClient.from('stories').select('id,user_id,media_path,media_type,caption,visibility,created_at,expires_at').gt('expires_at',new Date().toISOString()).order('created_at',{ascending:true}).limit(150);
+  const {data:rows,error}=await Promise.race([storyQuery,new Promise((_,reject)=>setTimeout(()=>reject(new Error('Stories request timed out. Please retry.')),12000))]);
   if(error)throw error;
   const list=rows||[],ids=[...new Set(list.map(x=>x.user_id))];
   let profiles=[];
@@ -3980,7 +3975,11 @@ async function loadDgStories(){
    const batch=list.slice(start,start+8);
    const results=await Promise.all(batch.map(async row=>{
     try{
-     const {data:signed,error:signedError}=await supabaseClient.functions.invoke('danegram-story-media-access',{body:{story_id:row.id}});
+     const signedResult=await Promise.race([
+      supabaseClient.functions.invoke('danegram-story-media-access',{body:{story_id:row.id}}),
+      new Promise((_,reject)=>setTimeout(()=>reject(new Error('Story media access timed out')),7000))
+     ]);
+     const {data:signed,error:signedError}=signedResult;
      if(signedError||!signed?.signed_url){console.warn('DANEGRAM story media unavailable:',signedError?.message||signed?.error||'No signed URL');return null;}
      return {row,url:signed.signed_url};
     }catch(e){console.warn('DANEGRAM story media unavailable:',e.message);return null;}
