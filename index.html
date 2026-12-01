@@ -4778,17 +4778,17 @@ initializeSupabaseAuth();
  function retake(){recordedBlob=null;revoke();$('dcsTrimPanel').classList.add('dcs-hidden');$('dcsLiveLabel').textContent='CAMERA PREVIEW';video.controls=false;video.src='';video.srcObject=stream;if(stream)video.play().catch(()=>{});setButtons();status('Ready for another take.');}
  async function publish(){
   if(!recordedBlob){status('Record a video before publishing.');return;}
-  if(!window.supabaseClient||!window.user||!window.currentSession){status('Please sign in again before publishing.');return;}
+  if(!supabaseClient||!user||!currentSession){status('Please sign in again before publishing.');return;}
   const button=$('dcsPublish');button.disabled=true;button.textContent='Uploading…';status('Uploading your video to DANEGRAM…');
   let path=null;
   try{
    const ext=recordedBlob.type.includes('mp4')?'mp4':'webm';
-   path=window.user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
-   const {error:uploadError}=await window.supabaseClient.storage.from('danegram-media').upload(path,recordedBlob,{contentType:recordedBlob.type||'video/webm',cacheControl:'3600',upsert:false});
+   path=user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await supabaseClient.storage.from('danegram-media').upload(path,recordedBlob,{contentType:recordedBlob.type||'video/webm',cacheControl:'3600',upsert:false});
    if(uploadError)throw uploadError;
-   const {error}=await window.supabaseClient.from('posts').insert({user_id:window.user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
+   const {error}=await supabaseClient.from('posts').insert({user_id:window.user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
    if(error)throw error;
-   status('Your video has been published.');button.textContent='Published';stopTracks();setTimeout(()=>{close();if(typeof window.loadSharedPosts==='function')window.loadSharedPosts().then(()=>{if(typeof window.go==='function')window.go('watch');});},700);
+   status('Your video has been published.');button.textContent='Published';stopTracks();setTimeout(()=>{close();if(typeof loadSharedPosts==='function')loadSharedPosts().then(()=>{if(typeof go==='function')go('watch');});},700);
   }catch(e){
    if(path)try{await window.supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}
    status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
@@ -4805,7 +4805,7 @@ initializeSupabaseAuth();
  $('dcsTrimEnd').addEventListener('change',()=>{const n=Math.max(.1,Number($('dcsTrimEnd').value)||video.duration||.1);if(video.duration&&n<=video.duration)video.currentTime=Math.max(0,n-.1);});
  video.addEventListener('timeupdate',()=>{const end=Number($('dcsTrimEnd').value);if(recordedBlob&&end>0&&video.currentTime>=end)video.pause();});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
- function open(){if(!window.user||!window.currentSession){if(typeof window.openAuth==='function')window.openAuth('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
+ function open(){if(!window.user||!window.currentSession){if(typeof openAuth==='function')openAuth('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
  // Capture before the legacy quick-post handler so Create opens the full studio.
  document.addEventListener('click',e=>{
   const trigger=e.target.closest('#createBtn,[data-page="create"],[data-open-create-studio]');
