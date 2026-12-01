@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#06152f">
+<meta name="theme-color" content="#05080D">
 <link rel="icon" type="image/png" href="danegram-app-icon.png">
 <link rel="apple-touch-icon" href="danegram-app-icon.png">
 <title>DANEGRAM — Connect with your world</title>
@@ -3672,7 +3672,20 @@ function dgWatchPage(){
   return '<article class="dg-watch-card" data-watch-post="'+safe(p.id)+'"><video class="dg-watch-video" muted autoplay loop playsinline webkit-playsinline preload="auto" src="'+safe(p.media)+'" aria-label="DANEGRAM video by '+safe(creator)+'"></video><button type="button" class="dg-watch-play" data-watch-play="'+safe(p.id)+'" aria-label="Play video">▶</button><button type="button" class="dg-watch-sound" data-watch-sound="'+safe(p.id)+'" aria-label="Turn sound on">♪</button><div class="dg-watch-overlay"><button type="button" class="dg-watch-author" data-watch-profile="'+safe(p.user_id)+'">'+safe(creator)+'</button><div class="dg-watch-caption">'+safe(p.text||'Watch this video on DANEGRAM')+'</div></div><div class="dg-watch-actions"><button type="button" class="dg-watch-avatar" data-watch-profile="'+safe(p.user_id)+'">'+avatar(creator,'',p.avatarUrl)+'</button><button type="button" data-watch-like="'+safe(p.id)+'" class="'+(liked?'liked':'')+'" aria-label="Like video">'+(liked?'♥':'♡')+'</button><small data-watch-like-count="'+safe(p.id)+'">'+(p.likes||0)+'</small><button type="button" data-watch-comment="'+safe(p.id)+'" aria-label="Comments">●</button><small>'+(p.commentCount||0)+'</small><button type="button" data-watch-save="'+safe(p.id)+'" aria-label="Save video">▣</button><small>Save</small><button type="button" data-watch-share="'+safe(p.id)+'" aria-label="Share video">➤</button><small>Share</small></div></article>';
  }).join('')+'</div></section>';
 }
-function render(){let m=$('#mainContent');if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
+function dgHubPage(){
+ const groups=[
+  ['Connect',[['💬','Messages','Private and group conversations','messages','Open'],['📞','Voice & video calls','Call history and calling','calls','Open']]],
+  ['Create & Earn',[['🎬','Creator Connect','Creator profiles and collaborations','creators','Open'],['📚','Learn & Earn','Learning paths and eligible rewards','learn','Open']]],
+  ['Business & Shopping',[['🌍','Communities','Discover and join communities','communities','Open'],['🛍️','Marketplace','Products, services and orders','marketplace','Open'],['📅','Booking Manager','Services, appointments and providers','booking','Open'],['🏪','Business Manager','Business pages and promotions','business','Open']]],
+  ['Money & Membership',[['👛','Global Wallet','Balances, transfers and withdrawals','wallet','Open'],['⭐','Premium Centre','Membership and billing','premium','Open']]],
+  ['Safety & Support',[['🔵','Verification Centre','Blue badge application and review','blue-verification','Open'],['🎧','Support Connect','Help and support requests','support','Open'],['🔐','Account & Security','Profile, privacy and security settings','settings','Open']]],
+  ['DANEGRAM AI',[['✦','AI Workspace','Assistant workspace and AI tools','','Coming soon']]]
+ ];
+ let html='<div class="dg-hub-page"><section class="dg-hub-intro"><h1>DANEGRAM Hub</h1><p>Your gateway to the wider DANEGRAM ecosystem. Find and open the platform modules below.</p><input class="dg-hub-search" id="dgHubSearch" type="search" placeholder="Search Hub modules…" aria-label="Search Hub modules"></section>';
+ groups.forEach(([title,items])=>{html+='<section class="dg-hub-group"><h2>'+title+'</h2><div class="dg-hub-grid">';items.forEach(([icon,label,desc,page,status])=>{html+='<button type="button" class="dg-hub-item" '+(page?'data-hub-page="'+page+'"':'disabled')+'><span class="dg-hub-icon">'+icon+'</span><span class="dg-hub-copy"><strong>'+label+'</strong><small>'+desc+'</small></span><span class="dg-hub-status">'+status+'</span></button>';});html+='</div></section>';});
+ return html+'</div>';
+}
+function render(){let m=$('#mainContent');if(currentPage==='hub')m.innerHTML=dgHubPage();else if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
 else if(currentPage==='friends')m.innerHTML=pageTemplate('Friends','Find people, follow their updates and build real connections.',[['👥','Friend requests','Review connection requests.'],['🔎','Find friends','Discover people you may know.'],['➕','Suggested people','Meet members with shared interests.']]);
 else if(['groups','communities'].includes(currentPage))m.innerHTML=dgGroupsPage();
 else if(currentPage==='group-room')m.innerHTML=dgGroupRoomPage(); 
@@ -3697,7 +3710,7 @@ else if(currentPage==='admin-center'){m.innerHTML=dgCompanyOwnerAccess?dgAdminCo
 else if(currentPage==='notifications')m.innerHTML=`<div class="section-heading" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span>Notifications</span><button type="button" class="secondary" id="dgMarkAllNotificationsRead">Mark all as read</button></div><div class="card right-card"><div id="notificationStatus" class="small muted">Loading notifications…</div><div id="notificationList"></div></div>`;
 else if(currentPage==='messages')m.innerHTML=`<section class="dg-inbox-page"><header class="dg-inbox-head"><div class="dg-brandline"><div class="dg-mark">D</div><strong>DANEGRAM</strong><span>DIRECT</span></div><div class="dg-inbox-title"><h1>Your messages</h1><div class="dg-inbox-tools"><button class="dg-newchat" id="newChat" aria-label="Start a new conversation">＋</button></div></div><label class="dg-search"><span>⌕</span><input id="chatListSearch" type="search" placeholder="Find a conversation…" autocomplete="off"></label></header><div class="dg-inbox-caption">Recent conversations</div><div id="conversationList" class="dg-chat-list"><div class="dg-empty">Loading your conversations…</div></div><section class="dg-room" id="chatRoom"><header class="dg-room-head"><button type="button" class="dg-back-inbox" id="backToChats" aria-label="Back to conversations">‹</button><div class="dg-room-avatar" id="chatAvatar">D</div><div class="dg-room-heading"><div class="dg-room-name" id="chatTitle">Conversation</div><div class="dg-room-sub">Private conversation · DANEGRAM</div></div><div style="display:flex;gap:6px"><button type="button" class="dg-send" id="chatVoiceCall" aria-label="Start voice call" title="Voice call">📞</button><button type="button" class="dg-send" id="chatVideoCall" aria-label="Start video call" title="Video call">📹</button></div></header><div id="chatMessages" class="dg-chat-body"><p class="muted">Choose a conversation to begin.</p></div><form id="messageForm" class="dg-compose"><section id="dgReplyPreview" class="dg-reply-preview" aria-live="polite"><div class="dg-reply-preview-copy"><strong id="dgReplyName">Replying to</strong><span id="dgReplyText"></span></div><button type="button" class="dg-reply-cancel" id="dgCancelReply" aria-label="Cancel reply">×</button></section><button type="button" class="dg-send" id="chatAttachButton" aria-label="Attach photo or video" title="Attach photo or video" disabled>＋</button><input id="chatMediaInput" type="file" accept="image/*,video/*,audio/*" hidden><label class="dg-compose-field"><textarea id="messageInput" rows="1" maxlength="5000" placeholder="Message" disabled></textarea></label><button type="button" class="dg-send dg-mic-button" id="recordVoiceButton" aria-label="Record a voice message" title="Record a voice message" aria-pressed="false" disabled>🎙</button><button class="dg-send" id="sendMessage" aria-label="Send message" title="Send message" disabled hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 21 3l-6.8 18-3.1-7.1L3 11.5Z"/><path d="m11.1 13.9 4.5-4.5"/></svg></button><section id="dgVoicePanel" class="dg-voice-panel" hidden><div class="dg-voice-panel-top"><span id="dgVoiceState">Recording voice message…</span><span id="dgVoiceClock">0:00</span></div><div id="dgVoiceWaveform" class="dg-record-wave" aria-label="Live recording waveform">${Array.from({length:42},(_,i)=>`<i style="--bar:${8+((i*19+7)%24)}px"></i>`).join('')}</div><div class="dg-voice-panel-controls"><button type="button" id="dgVoicePause" class="dg-voice-control">Ⅱ Pause</button><button type="button" id="dgVoiceFinish" class="dg-voice-control" hidden>Send voice note</button><button type="button" id="dgVoiceDiscard" class="dg-voice-control dg-voice-discard">🗑 Discard</button><button type="button" id="dgVoiceSend" class="dg-voice-control dg-voice-send" hidden>Send voice note</button></div><audio id="dgVoicePreview" controls hidden></audio></section></form><div id="messageStatus" class="dg-status"></div></section></section>`;
 else m.innerHTML=pageTemplate('DANEGRAM','Connect, share and grow together.',[['🌍','Community','Find your people.']]);
-$('#dgAdminCenterNav')?.toggleAttribute('hidden',!dgCompanyOwnerAccess);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===currentPage);if(['wallet','earnings'].includes(b.dataset.page))b.hidden=false});$('#messengerBtn')?.classList.toggle('active',currentPage==='messages');$('#notifyBtn')?.classList.toggle('active',currentPage==='notifications');$('#accountBtn')?.classList.toggle('active',currentPage==='profile');bindPage()}
+$('#dgAdminCenterNav')?.toggleAttribute('hidden',!dgCompanyOwnerAccess);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===currentPage);if(['wallet','earnings'].includes(b.dataset.page))b.hidden=false});$('#messengerBtn')?.classList.toggle('active',currentPage==='messages');$('#notifyBtn')?.classList.toggle('active',currentPage==='notifications');$('#accountBtn')?.classList.toggle('active',currentPage==='profile');$('#dgMobileCreate')?.classList.toggle('active',currentPage==='create');$('#allFeaturesBtn')?.classList.toggle('active',currentPage==='hub');$('#dgHubSearch')?.addEventListener('input',e=>{const q=e.target.value.trim().toLowerCase();$('.dg-hub-group').forEach(g=>{let n=0;g.querySelectorAll('.dg-hub-item').forEach(b=>{const ok=b.textContent.toLowerCase().includes(q);b.hidden=!ok;if(ok)n++});g.hidden=!n})});$('[data-hub-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.hubPage)));$('.dg-hub-item[data-hub-page="settings"]').forEach(b=>b.addEventListener('click',settingsModal));bindPage()}
 function bindPage(){
  if(currentPage==='watch'||currentPage==='video'){
   const feed=$('#dgWatchFeed');
@@ -4963,11 +4976,11 @@ $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)))
 $('#brandProfile')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
 $('#createBtn')?.addEventListener('click',e=>{e.preventDefault();if(typeof window.openDgCreateStudio==='function')window.openDgCreateStudio();else console.error('DANEGRAM Create Studio is unavailable.');});
 $('#dgMobileCreate')?.addEventListener('click',e=>{e.preventDefault();if(typeof window.openDgCreateStudio==='function')window.openDgCreateStudio();else console.error('DANEGRAM Create Studio is unavailable.');});
-$('#dgDesktopHub')?.addEventListener('click',dgOpenAllFeaturesMenu);
+$('#dgDesktopHub')?.addEventListener('click',()=>go('hub'));
 $('#messengerBtn')?.addEventListener('click',()=>go('messages'));
 $('#notifyBtn')?.addEventListener('click',()=>go('notifications'));
 $('#accountBtn')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
-$('#allFeaturesBtn')?.addEventListener('click',dgOpenAllFeaturesMenu);
+$('#allFeaturesBtn')?.addEventListener('click',()=>go('hub'));
 $('#settingsBtn')?.addEventListener('click',()=>settingsModal());
 $('#gateSignup')?.addEventListener('click',()=>authForm('signup'));
 $('#gateLogin')?.addEventListener('click',()=>authForm('login'));
@@ -5006,7 +5019,7 @@ async function dgRunGlobalSearch(rawTerm){
    const kind=b.dataset.globalKind,id=b.dataset.globalId;closeModal();
    if(kind==='person')dgOpenMemberProfile(id);
    else if(kind==='post'){go('home');setTimeout(()=>document.querySelector('[data-post-db-id="'+CSS.escape(id)+'"]')?.scrollIntoView({behavior:'smooth',block:'center'}),350);}
-   else if(kind==='group')go('groups');
+   else if(kind==='group')go('communities');
    else if(kind==='product')go('marketplace');
   }));
  };
@@ -5480,30 +5493,56 @@ video { background:#05070b; }
 </style>
 
 <style id="danegram-telegram-navigation-search">
-:root{--blue:#2aabee!important;--blue2:#229ed9!important;--bg:#0e1621!important;--card:#17212b!important;--text:#f5f7fb!important;--muted:#a6b5c5!important;--line:#253341!important;--soft:#1d2c3a!important;--shadow:0 5px 20px rgba(0,0,0,.22)!important}
-html,body{background:#0e1621!important;color:#f5f7fb!important}
-.topbar{background:#17212b!important;border-bottom:1px solid #253341!important;box-shadow:0 3px 14px #0004!important}
-.topbar .searchbox{background:#0e1621!important;border:1px solid #2a3b4c!important;color:#2aabee!important;border-radius:22px!important}
-.topbar .searchbox input{color:#f5f7fb!important}
-.topbar .searchbox input::placeholder{color:#8fa3b8!important}
-.topbar .circle-btn{background:#1d2c3a!important;border:1px solid #2a3b4c!important;color:#dce8f3!important}
-.topbar .circle-btn:hover{background:#26394a!important}
-.card,.post,.composer,.feature-card,.leftcol,.rightcol .right-card{background:#17212b!important;border-color:#253341!important;color:#f5f7fb!important;box-shadow:0 4px 16px #0003!important}
-.leftcol .sideitem{color:#d6e2ed!important}.leftcol .sideitem:hover,.leftcol .sideitem.active{background:#1d2c3a!important;color:#2aabee!important}
-.bottom-nav.dg-primary-nav{background:#17212b!important;border-top:1px solid #253341!important;box-shadow:0 -5px 18px #0005!important}
-.bottom-nav.dg-primary-nav button{color:#8fa3b8!important;background:transparent!important}
-.bottom-nav.dg-primary-nav button.active,.bottom-nav.dg-primary-nav button[aria-current=page]{color:#2aabee!important;background:#1d2c3a!important}
-.bottom-nav.dg-primary-nav .dg-create-nav>span{background:#2aabee!important;color:#fff!important;box-shadow:0 0 0 5px #2aabee22!important}
-.primary,.dg-send,.dg-newchat{background:#2aabee!important;color:#fff!important;border-color:#2aabee!important}
-.secondary{background:#1d2c3a!important;color:#dce8f3!important;border:1px solid #34495e!important}
-input,textarea,select{background:#0e1621!important;color:#f5f7fb!important;border-color:#34495e!important}
-.muted,.small,.post-meta{color:#a6b5c5!important}
-.dg-global-search-results{display:grid;gap:12px;margin-top:14px}
-.dg-global-result-group{display:grid;gap:6px}
-.dg-global-result-group h3{font-size:13px;letter-spacing:.02em;color:#2aabee;margin:8px 0 2px}
-.dg-global-result{display:flex;flex-direction:column;gap:3px;width:100%;padding:12px 14px;text-align:left;border:1px solid #2a3b4c;border-radius:12px;background:#17212b;color:#f5f7fb}
-.dg-global-result small{color:#9fb0c1}
-@media(max-width:760px){.topbar{background:#17212b!important}.topbar .searchbox{min-width:112px!important;max-width:44vw!important;width:44vw!important;flex:0 1 44vw!important;justify-content:flex-start!important;padding:0 10px!important}.topbar .searchbox span{font-size:15px!important}.topbar .searchbox input{display:block!important;width:100%!important;font-size:12px!important}.topbar .top-actions{gap:5px!important}.topbar .top-actions .circle-btn{width:34px!important;height:34px!important;min-width:34px!important}.dg-primary-nav{display:flex!important}}
+:root{--bg:#05080D!important;--card:#101722!important;--text:#F5F7FB!important;--muted:#AAB5C3!important;--line:#2A3543!important;--soft:#142235!important;--blue:#249CF0!important;--blue2:#1479D0!important;--shadow:0 2px 12px rgba(0,0,0,.24)!important;--radius:16px!important}
+html,body{background:#05080D!important;color:#F5F7FB!important;color-scheme:dark}body{background:#05080D!important}
+.topbar{background:#101722!important;color:#F5F7FB!important;border-bottom:1px solid #2A3543!important;box-shadow:none!important}
+.topbar .brand,.topbar .brand-copy{color:#F5F7FB!important;-webkit-text-fill-color:#F5F7FB!important}
+.topbar .logo{background:#142235!important;box-shadow:0 0 0 1px #2A3543!important}
+.topbar .searchbox{background:#05080D!important;border:1px solid #2A3543!important;color:#249CF0!important;border-radius:22px!important}
+.topbar .searchbox input{color:#F5F7FB!important}.topbar .searchbox input::placeholder{color:#AAB5C3!important}
+.topbar .circle-btn{background:#142235!important;color:#F5F7FB!important;border:1px solid #2A3543!important}
+.layout{background:transparent!important}.leftcol{background:#101722!important;border:1px solid #2A3543!important;border-radius:16px!important;padding:10px!important}
+.leftcol .sideitem{color:#F5F7FB!important}.leftcol .sideitem:hover,.leftcol .sideitem.active{background:#142235!important;color:#249CF0!important}
+.leftcol .side-title,.leftcol footer{color:#AAB5C3!important}.leftcol .side-section{border-color:#2A3543!important}
+.card,.post,.composer,.feature-card,.feed-card,.rightcol .right-card{background:#101722!important;border:1px solid #2A3543!important;color:#F5F7FB!important;box-shadow:none!important;border-radius:16px!important}
+.card .muted,.post .muted,.composer .muted,.feature-card p,.post-meta,.small.muted{color:#AAB5C3!important}
+.section-heading,.card h1,.card h2,.card h3,.post-author{color:#F5F7FB!important}
+.bottom-nav.dg-primary-nav{background:#101722!important;border-top:1px solid #2A3543!important;box-shadow:0 -4px 16px #0005!important}
+.bottom-nav.dg-primary-nav button{color:#AAB5C3!important;background:transparent!important}
+.bottom-nav.dg-primary-nav button.active,.bottom-nav.dg-primary-nav button[aria-current=page]{color:#249CF0!important;background:#142235!important}
+.bottom-nav.dg-primary-nav .dg-create-nav>span{background:#249CF0!important;color:#fff!important;box-shadow:0 0 0 5px #249CF022!important}
+.primary,.dg-send,.dg-newchat{background:#249CF0!important;color:#fff!important;border:1px solid #249CF0!important}
+.secondary{background:#142235!important;color:#F5F7FB!important;border:1px solid #2A3543!important}
+input,textarea,select,.composer-input,.comment-box input{background:#05080D!important;color:#F5F7FB!important;border-color:#2A3543!important}
+input::placeholder,textarea::placeholder{color:#AAB5C3!important}
+.modal{background:#101722!important;color:#F5F7FB!important;border:1px solid #2A3543!important}
+.modal-head{border-color:#2A3543!important}.close{background:#142235!important;color:#F5F7FB!important}
+.notice{background:#142235!important;border-color:#2A3543!important;color:#AAB5C3!important}
+.dg-global-search-results{display:grid;gap:12px;margin-top:14px}.dg-global-result-group{display:grid;gap:6px}
+.dg-global-result-group h3{font-size:13px;color:#249CF0!important;margin:8px 0 2px}
+.dg-global-result{display:flex;flex-direction:column;gap:3px;width:100%;padding:12px 14px;text-align:left;border:1px solid #2A3543;border-radius:12px;background:#101722;color:#F5F7FB}
+.dg-global-result small{color:#AAB5C3}
+.dg-hub-page{display:grid;gap:16px}.dg-hub-intro{padding:18px;border:1px solid #2A3543;border-radius:16px;background:#101722}
+.dg-hub-intro h1{margin:0 0 5px;color:#F5F7FB;font-size:24px}.dg-hub-intro p{margin:0;color:#AAB5C3}
+.dg-hub-search{width:100%;margin-top:14px;padding:12px 14px;border:1px solid #2A3543;border-radius:12px;background:#05080D;color:#F5F7FB}
+.dg-hub-group{display:grid;gap:9px}.dg-hub-group h2{font-size:15px;color:#AAB5C3;margin:0 0 2px}
+.dg-hub-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.dg-hub-item{display:flex;align-items:center;gap:11px;min-height:76px;padding:12px;text-align:left;border:1px solid #2A3543;border-radius:14px;background:#101722;color:#F5F7FB}
+.dg-hub-item:hover{background:#142235;border-color:#249CF0}.dg-hub-icon{display:grid;place-items:center;width:40px;height:40px;flex:0 0 40px;border-radius:12px;background:#142235;color:#249CF0;font-size:20px}
+.dg-hub-copy{display:grid;gap:3px;min-width:0}.dg-hub-copy strong{font-size:13px}.dg-hub-copy small{font-size:11px;color:#AAB5C3}
+.dg-hub-status{margin-left:auto;font-size:10px;color:#AAB5C3;white-space:nowrap}.dg-hub-item[disabled]{opacity:.65;cursor:default}
+.auth-gate{background:#05080D!important}.auth-gate-card{background:#101722!important;color:#F5F7FB!important;border:1px solid #2A3543!important;box-shadow:none!important}
+.auth-gate-card h1{color:#F5F7FB!important}.auth-gate-logo{background:#142235!important;color:#249CF0!important;border:1px solid #2A3543!important}
+.auth-intro,.auth-disclaimer{color:#AAB5C3!important}
+@media(max-width:760px){.topbar{background:#101722!important;padding:7px 10px!important;gap:7px!important;flex-wrap:nowrap!important}
+.brand-area{min-width:0!important;flex:1 1 auto!important;gap:7px!important}.brand{font-size:19px!important}
+.brand-area .searchbox{min-width:100px!important;max-width:40vw!important;width:40vw!important;flex:0 1 40vw!important;height:38px!important;padding:0 9px!important;justify-content:flex-start!important}
+.brand-area .searchbox span{font-size:14px!important}.brand-area .searchbox input{display:block!important;width:100%!important;min-width:0!important;font-size:11px!important}
+.topnav{display:none!important}.top-actions{min-width:0!important;gap:5px!important;flex:0 0 auto!important}
+.top-actions .circle-btn{width:34px!important;height:34px!important;min-width:34px!important}.top-actions #createBtn,.top-actions #dgDesktopHub{display:none!important}
+.layout{display:block!important;margin:10px auto 88px!important;padding:0 9px!important}.leftcol,.rightcol{display:none!important}
+.dg-primary-nav{display:flex!important}.dg-hub-grid{grid-template-columns:1fr}}
+@media(max-width:380px){.brand{font-size:17px!important}.brand-area .searchbox{min-width:86px!important;max-width:36vw!important;width:36vw!important}}
 </style>
 
 </body>
