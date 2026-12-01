@@ -4972,6 +4972,7 @@ $('#settingsBtn')?.addEventListener('click',()=>settingsModal());
 $('#gateSignup')?.addEventListener('click',()=>authForm('signup'));
 $('#gateLogin')?.addEventListener('click',()=>authForm('login'));
 $('#modalClose')?.addEventListener('click',closeModal);$('#modalBackdrop').addEventListener('click',e=>{if(e.target.id==='modalBackdrop'){if(dgCall?.pc&&e.currentTarget.classList.contains('dg-call-backdrop'))dgMinimizeCall();else closeModal();}});
+$('#dgMobileSearch')?.addEventListener('click',()=>dgOpenMemberSearch(''));
 $('#globalSearch').addEventListener('click',()=>{if(window.matchMedia('(max-width: 650px)').matches)dgOpenMemberSearch($('#globalSearch').value.trim())});
 $('#globalSearch').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();dgOpenMemberSearch(e.target.value.trim())}});
 document.querySelectorAll('[data-post-profile]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.postProfile;if(id)dgOpenMemberProfile(id);else alert('This post does not include a member profile ID.');}));
@@ -5429,6 +5430,223 @@ video { background:#05070b; }
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after { scroll-behavior:auto !important;transition:none !important;animation:none !important; }
 }
+
+/* Reference-led DANEGRAM layout: rebuild hierarchy and placement, not only colour. */
+.dg-mobile-header-actions{display:none}
+.dg-mobile-header-actions button{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;background:transparent;color:#f5f7fb;border:1px solid #283545}
+.dg-mobile-header-actions svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.dg-discover-intro{padding:14px 2px 12px}
+.dg-discover-intro h1{font-size:27px;line-height:1.15;letter-spacing:-.7px;margin:0 0 5px;font-weight:850;color:#f7f9fc}
+.dg-discover-intro p{font-size:14px;line-height:1.45;margin:0;color:#aeb7c4}
+#mainContent .composer{padding:14px 15px}
+#mainContent .composer-input{min-height:44px;border:1px solid #293747;background:#090e15;color:#c5ced9;border-radius:13px}
+#mainContent .composer-actions{border-top:1px solid #25303c}
+#mainContent .stories{padding:12px;gap:11px}
+#mainContent .stories .story{height:145px;width:94px;border-radius:13px}
+#mainContent .stories .story.add{background:#18212d!important;color:#f5f7fb!important}
+#mainContent .stories .story.add .addcircle{margin:65px auto 5px}
+#mainContent .stories .story-label{color:#eaf2fb!important;text-shadow:none!important}
+.feed-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:19px 2px 10px}
+.feed-toolbar .section-heading{font-size:12px;letter-spacing:1px;font-weight:800;margin:0;color:#9eabba}
+.feed-tools{display:flex;align-items:center;gap:7px}
+.feed-tools select{max-width:105px;padding:6px 8px;font-size:12px}
+.feed-tools button{padding:7px 10px;font-size:12px}
+.dg-discover-filters{display:flex;gap:7px;overflow-x:auto;padding:1px 0 12px;scrollbar-width:none}
+.dg-discover-filters::-webkit-scrollbar{display:none}
+.dg-discover-filters button{flex:none;border:1px solid #293747;background:#101720;color:#aeb9c7;border-radius:22px;padding:8px 13px;font-size:12px;font-weight:700}
+.dg-discover-filters button.active{background:#12395b;border-color:#1e83ce;color:#fff}
+#mainContent .post{padding:13px;margin-bottom:14px}
+#mainContent .post-media{max-height:620px;object-fit:contain;background:#020407;border-radius:12px}
+.dg-discover-people-card{padding:14px}
+.dg-discover-people-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.dg-discover-people-heading span{display:grid;gap:3px}
+.dg-discover-people-heading small{font-size:12px;color:#9eabba}
+@media(max-width:760px){
+ .topbar{min-height:62px!important;height:auto!important;padding:8px 13px!important;display:flex!important;flex-wrap:nowrap!important;gap:9px!important;background:#05070b!important;border-bottom:1px solid #202a36!important;box-shadow:none!important}
+ .brand-area{min-width:0!important;flex:1 1 auto!important;gap:0!important}
+ .brand-profile-btn{display:flex!important;align-items:center!important;gap:8px!important;background:transparent!important;padding:0!important;min-width:0!important}
+ .brand-profile-btn .logo{width:31px!important;height:31px!important;flex:none!important}
+ .brand-profile-btn .brand{font-size:19px!important;letter-spacing:-.6px!important;color:#f7f9fc!important}
+ .brand-area .searchbox{display:none!important}
+ .dg-mobile-header-actions{display:flex!important;align-items:center!important;gap:5px!important;flex:none!important}
+ .dg-mobile-header-actions button{width:36px!important;height:36px!important;min-width:36px!important}
+ .topnav,.top-actions{display:none!important}
+ .layout{margin:0 auto!important;padding:0 13px 16px!important}
+ .maincol{width:100%!important}
+ .dg-discover-intro{padding:17px 2px 12px}
+ .dg-discover-intro h1{font-size:28px}
+ .dg-discover-intro p{font-size:14px}
+ .feed-toolbar{align-items:flex-start}
+ #mainContent .post{border-radius:15px!important}
+}
+@media(min-width:761px){.dg-mobile-header-actions{display:none!important}.dg-discover-intro{padding-top:18px}}
+
+
+/* DANEGRAM unified product theme: one neutral surface system and one blue accent. */
+:root{
+ --blue:#168de2!important;
+ --blue2:#0874c8!important;
+ --bg:#070b10!important;
+ --card:#111820!important;
+ --surface:#111820!important;
+ --surface-soft:#18222e!important;
+ --text:#f3f6fa!important;
+ --muted:#aab5c2!important;
+ --line:#293542!important;
+ --soft:#18222e!important;
+ --green:#168de2!important;
+ --shadow:0 4px 18px rgba(0,0,0,.24)!important;
+ --radius:16px!important;
+ color-scheme:dark;
+}
+html,body{background:#070b10!important;color:#f3f6fa!important}
+body{accent-color:#168de2}
+.topbar{background:#080d14!important;color:#f4f7fb!important;border-bottom:1px solid #263342!important;box-shadow:none!important}
+.brand,.brand-copy,.topbar button,.topbar .circle-btn{color:#f4f7fb!important}
+.searchbox{background:#111b26!important;border:1px solid #2a3b4e!important;color:#dce7f2!important}
+.searchbox input{color:#f3f6fa!important}
+.layout{background:transparent!important}
+.leftcol,.rightcol{background:transparent!important;color:#e8edf4!important}
+.sideitem,.rightcol .card,.card,.composer,.post,.story,.feed-card,.dg-group-banner,.dg-module-empty,.dg-money-card,.dg-market-card,.dg-booking-card,.dg-community-card,.dg-profile-card,.dg-feature-link,.dg-account-switcher,.settings-menu-item,.contact,.notice{
+ background:#111820!important;color:#f3f6fa!important;border-color:#293542!important;box-shadow:none!important
+}
+.card,.post,.composer,.stories,.right-card{border:1px solid #293542!important;border-radius:16px!important}
+.sideitem{color:#dce5ef!important}
+.sideitem:hover,.sideitem.active,.sideitem.selected{background:#182534!important;color:#fff!important}
+.section-heading,h1,h2,h3,h4,.dg-discover-people-heading b,.dg-discover-intro h1{color:#f4f7fb!important}
+p,.muted,.small.muted,.dg-discover-people-heading small,.dg-money-note,.dg-module-empty{color:#aab5c2!important}
+input,select,textarea,.composer-input,.dg-community-comment-entry input,.dg-comment-compose input,.dg-reply-box input{
+ background:#080e15!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+input::placeholder,textarea::placeholder{color:#8e9baa!important;opacity:1}
+label,.field label{color:#dce5ef!important}
+button{transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+button.primary,.primary,.dg-create-nav span{
+ background:#168de2!important;border-color:#168de2!important;color:#fff!important
+}
+button.secondary,.secondary,.feed-tools button{
+ background:#182534!important;border:1px solid #34485d!important;color:#e8f1fa!important
+}
+button.secondary:hover,.secondary:hover{background:#203449!important}
+a,.dg-reply-toggle,.comment-count-link{color:#48aaff!important}
+.badge,.notification-badge{background:#168de2!important;color:#fff!important}
+.bottom-nav.dg-primary-nav{background:#080d14!important;border-top:1px solid #263342!important}
+.bottom-nav.dg-primary-nav button{color:#9aa8b7!important}
+.bottom-nav.dg-primary-nav button.active,.bottom-nav.dg-primary-nav button[aria-current=page]{color:#39aaff!important;background:transparent!important}
+.bottom-nav.dg-primary-nav .dg-create-nav span{background:#168de2!important;color:#fff!important;box-shadow:none!important}
+.bottom-nav.dg-primary-nav button.active:after{background:#168de2!important}
+#mainContent .stories .story.add{background:#182534!important;color:#f3f6fa!important}
+#mainContent .stories .story.add .story-label{color:#f3f6fa!important;text-shadow:none!important}
+#mainContent .stories .story.add .addcircle{background:#168de2!important;color:#fff!important}
+.dg-discover-people-heading b{color:#f3f6fa!important;font-size:17px}
+.dg-discover-people-heading small{color:#aab5c2!important}
+.dg-discover-people-heading .secondary{background:#182534!important;color:#fff!important}
+.dg-discover-filters button{background:#111820!important;border:1px solid #344252!important;color:#c4cfda!important}
+.dg-discover-filters button.active{background:#12385a!important;border-color:#168de2!important;color:#fff!important}
+#mainContent .post-media{background:#05080c!important}
+.post-actions,.composer-actions,.feed-toolbar{border-color:#293542!important}
+/* Sign-in, sign-up and all shared dialogs: repair the pale text on white modal. */
+#modalBackdrop .modal,#modalBackdrop .modal-content{
+ background:#111820!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop .modal-head,#modalBackdrop .modal-header{
+ background:#111820!important;color:#f3f6fa!important;border-bottom:1px solid #344252!important
+}
+#modalBackdrop .modal-head *,#modalBackdrop .modal-header *{color:#f3f6fa!important}
+#modalBackdrop .modal-body{background:#0b1118!important;color:#e8edf4!important}
+#modalBackdrop .modal-body p,#modalBackdrop .modal-body label,
+#modalBackdrop .modal-body .field label,#modalBackdrop .modal-body b,
+#modalBackdrop .modal-body strong,#modalBackdrop .modal-body h1,
+#modalBackdrop .modal-body h2,#modalBackdrop .modal-body h3{color:#e8edf4!important}
+#modalBackdrop .modal-body .muted,#modalBackdrop .modal-body .small.muted{color:#aab5c2!important}
+#modalBackdrop .field input,#modalBackdrop .field select,#modalBackdrop .field textarea,
+#modalBackdrop input,#modalBackdrop select,#modalBackdrop textarea{
+ background:#080e15!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop .notice,#modalBackdrop .dg-turnstile-help{
+ background:#142131!important;color:#dce8f4!important;border:1px solid #2d4258!important
+}
+#modalBackdrop .dg-turnstile-wrap{background:#0b1118!important;color:#e8edf4!important}
+#modalBackdrop .dg-password-toggle{background:transparent!important;color:#b8c6d5!important}
+#modalBackdrop .dg-password-toggle svg{stroke:currentColor!important}
+#modalBackdrop .modal-head button,#modalBackdrop #modalClose{
+ background:#182534!important;color:#f3f6fa!important;border:1px solid #344252!important
+}
+#modalBackdrop button.secondary{background:#182534!important;color:#edf4fb!important;border-color:#34485d!important}
+#modalBackdrop button.primary{background:#168de2!important;color:#fff!important;border-color:#168de2!important}
+.auth-gate{background:#070b10!important;color:#f3f6fa!important}
+.auth-gate-card{background:#111820!important;color:#f3f6fa!important;border:1px solid #293542!important}
+.auth-gate-card h1,.auth-gate-card h2,.auth-gate-card p{color:#f3f6fa!important}
+.auth-gate-card .muted{color:#aab5c2!important}
+.auth-gate-card .dg-public-feature,.auth-gate-card .dg-public-features article{background:#18222e!important;border-color:#293542!important;color:#e8edf4!important}
+.dg-public-hero{background:#0d1723!important;color:#f3f6fa!important;border-color:#293542!important}
+.dg-public-hero h1,.dg-public-hero p{color:#f3f6fa!important}
+@media(max-width:760px){
+ .topbar{background:#080d14!important}
+ .layout{background:transparent!important}
+ .leftcol,.rightcol{display:none!important}
+ .maincol{width:100%!important}
+ .bottom-nav.dg-primary-nav{background:#080d14!important}
+ #modalBackdrop .modal{background:#111820!important;color:#f3f6fa!important}
+}
+
+
+/* Final consistency pass for inner components across every module. */
+#mainContent .comment,#mainContent .dg-comment,#mainContent .dg-comment-bubble,
+#mainContent .dg-comment-thread,#mainContent .comment-thread,
+#mainContent .bubble,#mainContent .chat-messages .bubble,
+#mainContent .dg-chat-message,#mainContent .dg-chat-bubble{
+ background:#18222e!important;color:#e8edf4!important;border-color:#293542!important
+}
+#mainContent .bubble.mine,#mainContent .dg-chat-message.mine,
+#mainContent .dg-chat-bubble.mine{background:#12385a!important;color:#fff!important}
+#mainContent .dg-reaction,#mainContent .dg-reaction-row button,
+#mainContent .tabs button,#mainContent .tab-button{
+ background:#18222e!important;color:#cbd6e2!important;border-color:#344252!important
+}
+#mainContent .dg-reaction.active,#mainContent .tabs button.active,
+#mainContent .tab-button.active{background:#12385a!important;color:#fff!important;border-color:#168de2!important}
+#mainContent .dg-module-toolbar input,#mainContent .dg-module-toolbar select,
+#mainContent .dg-group-compose textarea,#mainContent .dg-group-compose select{
+ background:#080e15!important;color:#f3f6fa!important;border-color:#344252!important
+}
+#mainContent .dg-money-alert,#mainContent .dg-money-empty,
+#mainContent .dg-module-empty,#mainContent .dg-status-chip{
+ background:#18222e!important;color:#cbd6e2!important;border-color:#344252!important
+}
+#mainContent .dg-status-chip.confirmed{background:#12385a!important;color:#fff!important;border-color:#168de2!important}
+#mainContent .profile-cover,#mainContent .group-art{
+ background:#142131!important;color:#f3f6fa!important
+}
+#mainContent .post-stats,#mainContent .post-actions,
+#mainContent .dg-post-counts,#mainContent .dg-community-post-actions,
+#mainContent .dg-community-interactions{border-color:#293542!important;color:#aab5c2!important}
+#mainContent .dg-community-post-actions button,
+#mainContent .post-actions button{background:transparent!important;color:#b8c6d5!important}
+#mainContent .post-actions button.liked,
+#mainContent .dg-community-post-actions button.active{color:#48aaff!important}
+#mainContent .dg-community-comment-entry input,
+#mainContent .dg-comment-compose input,#mainContent .dg-reply-box input{
+ background:#080e15!important;color:#f3f6fa!important;border-color:#344252!important
+}
+#mainContent .dg-community-comment-entry button,
+#mainContent .dg-comment-compose button,#mainContent .dg-reply-box button{
+ background:#168de2!important;color:#fff!important;border-color:#168de2!important
+}
+#mainContent .dg-feature-link:hover,#mainContent .settings-menu-item:hover{
+ background:#182534!important;border-color:#34485d!important
+}
+#mainContent .dg-price,#mainContent .dg-money-value{color:#f3f6fa!important}
+#mainContent .dg-money-label,#mainContent .dg-money-note{color:#aab5c2!important}
+#mainContent .dg-call-event>div{background:#18222e!important;color:#e8edf4!important;border-color:#344252!important}
+#mainContent .dg-call-event .muted{color:#aab5c2!important}
+#modalBackdrop .modal-body .field input:focus,
+#modalBackdrop .modal-body .field select:focus,
+#modalBackdrop .modal-body .field textarea:focus,
+#mainContent input:focus,#mainContent select:focus,#mainContent textarea:focus{
+ outline:2px solid #168de2!important;outline-offset:1px
+}
+
 </style>
 </body>
 </html>
