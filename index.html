@@ -4814,8 +4814,8 @@ function securityModal(){openModal('Security & Trust Centre',`<div class="contac
 function go(p){if(['wallet','earnings'].includes(p)&&!dgCanUseWalletEarnings()){currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'});return}currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'});if(['watch','video'].includes(p)&&supabaseClient&&currentSession&&user){loadSharedPosts().then(()=>{if(currentPage===p)render()}).catch(error=>console.warn('DANEGRAM Watch refresh failed:',error?.message||error));}}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('#brandProfile')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
-$('#createBtn')?.addEventListener('click',()=>createPost());
-$('#dgMobileCreate')?.addEventListener('click',()=>createPost());
+$('#createBtn')?.addEventListener('click',e=>{e.preventDefault();if(typeof window.openDgCreateStudio==='function')window.openDgCreateStudio();else console.error('DANEGRAM Create Studio is unavailable.');});
+$('#dgMobileCreate')?.addEventListener('click',e=>{e.preventDefault();if(typeof window.openDgCreateStudio==='function')window.openDgCreateStudio();else console.error('DANEGRAM Create Studio is unavailable.');});
 $('#dgDesktopHub')?.addEventListener('click',dgOpenAllFeaturesMenu);
 $('#messengerBtn')?.addEventListener('click',()=>go('messages'));
 $('#notifyBtn')?.addEventListener('click',()=>go('notifications'));
@@ -5097,6 +5097,8 @@ initializeSupabaseAuth();
   if(!trigger)return;e.preventDefault();e.stopImmediatePropagation();open();
  },true);
  window.openDgCreateStudio=open;
+ // Expose the camera studio as the only action for both primary Create buttons.
+ document.querySelectorAll('#createBtn,#dgMobileCreate').forEach(button=>{button.setAttribute('aria-label','Open camera and create');button.setAttribute('title','Create a photo, video or text post');});
 })();
 </script>
 
