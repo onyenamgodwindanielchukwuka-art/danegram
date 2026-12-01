@@ -1264,8 +1264,8 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 .dg-discover-people-list{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
 .dg-discover-person{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:180px;max-width:230px;border:1px solid #dceaf7;background:#f8fcff;border-radius:13px;padding:8px;text-align:left;color:#173b5b}
 .dg-discover-person .avatar{width:38px;height:38px;flex:0 0 38px}
-.dg-discover-person-name{display:flex;flex-direction:column;min-width:0;font-size:12px;font-weight:800;overflow-wrap:anywhere}
-.dg-discover-person-name small{font-size:10px;color:#60758c;font-weight:500}
+.dg-discover-person-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;min-width:0;flex:1;font-size:12px;font-weight:800;line-height:1.25;white-space:normal;overflow-wrap:anywhere;overflow:hidden}
+.dg-discover-person-name small{display:block;font-size:10px;color:#60758c;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
 .dg-discover-person-open{font-size:11px;color:#087cf0;font-weight:800}
 @media(max-width:760px){.dg-discover-people-card{padding:12px}.dg-discover-person{min-width:165px}}
 /* Discover content filters */
