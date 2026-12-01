@@ -1255,6 +1255,19 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 }
 @media(max-width:380px){.topbar .searchbox{max-width:36vw!important;min-width:78px!important}}
 
+/* DANEGRAM real member discovery card */
+.dg-discover-people-card{padding:14px;margin-bottom:14px}
+.dg-discover-people-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.dg-discover-people-heading>span{display:flex;flex-direction:column;gap:3px;min-width:0}
+.dg-discover-people-heading b{font-size:16px;color:#10243d}
+.dg-discover-people-heading small{font-size:12px;color:#60758c}
+.dg-discover-people-list{display:flex;gap:9px;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
+.dg-discover-person{display:flex;align-items:center;gap:8px;flex:0 0 auto;min-width:180px;max-width:230px;border:1px solid #dceaf7;background:#f8fcff;border-radius:13px;padding:8px;text-align:left;color:#173b5b}
+.dg-discover-person .avatar{width:38px;height:38px;flex:0 0 38px}
+.dg-discover-person-name{display:flex;flex-direction:column;min-width:0;font-size:12px;font-weight:800;overflow-wrap:anywhere}
+.dg-discover-person-name small{font-size:10px;color:#60758c;font-weight:500}
+.dg-discover-person-open{font-size:11px;color:#087cf0;font-weight:800}
+@media(max-width:760px){.dg-discover-people-card{padding:12px}.dg-discover-person{min-width:165px}}
 /* Discover content filters */
 .dg-discover-filters{display:flex;flex-wrap:wrap;gap:8px;overflow:visible;padding:2px 1px 12px;margin:0 0 4px}
 .dg-discover-filters button{flex:0 0 auto;border:1px solid #d6e8f8;background:#fff;color:#31516f;border-radius:999px;padding:9px 15px;font-size:13px;font-weight:750;white-space:nowrap}
@@ -2835,7 +2848,7 @@ async function dgSearchMembers(term,out){
  try{
   const {data,error}=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').neq('id',myId()).or(`display_name.ilike.%${clean}%,username.ilike.%${clean}%`).limit(15);
   if(error)throw error;
-  out.innerHTML=(data||[]).length?members.map(p=>`<button type="button" class="secondary full" style="display:flex;align-items:center;gap:10px;margin:6px 0;text-align:left" data-open-profile="${safe(p.id)}">${avatar(p.display_name||p.username||'Member','',p.avatarDisplay||'')}<span>${safe(p.display_name||p.username||'DANEGRAM Member')}<span class="small muted" style="display:block">@${safe(p.username||'member')}</span></span></button>`).join(''):'No matching members found.';
+  out.innerHTML=(data||[]).length?data.map(p=>`<button type="button" class="secondary full" style="display:flex;align-items:center;gap:10px;margin:6px 0;text-align:left" data-open-profile="${safe(p.id)}">${avatar(p.display_name||p.username||'Member','',p.avatarDisplay||'')}<span>${safe(p.display_name||p.username||'DANEGRAM Member')}<span class="small muted" style="display:block">@${safe(p.username||'member')}</span></span></button>`).join(''):'No matching members found.';
   out.querySelectorAll('[data-open-profile]').forEach(b=>b.addEventListener('click',()=>{closeModal();dgOpenMemberProfile(b.dataset.openProfile)}));
  }catch(e){out.textContent='Member search failed: '+(e.message||'Please try again.');}
 }
