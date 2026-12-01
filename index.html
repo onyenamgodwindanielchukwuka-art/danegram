@@ -4989,7 +4989,7 @@ initializeSupabaseAuth();
 (()=>{
  const $=id=>document.getElementById(id);
  const root=$('dgCreateStudio'),video=$('dcsVideo'),canvas=$('dcsCanvas'),ctx=canvas.getContext('2d');
- let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='window.__dgCurrentUser',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null,maxDurationMs=15000,recordingTimer=null;
+ let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='user',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null,maxDurationMs=15000,recordingTimer=null;
  const status=s=>{const el=$('dcsStatus');if(el)el.textContent=s};
  const stopTracks=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(raf)cancelAnimationFrame(raf);raf=0;};
  const revoke=()=>{if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}};
@@ -5089,7 +5089,7 @@ initializeSupabaseAuth();
  $('dcsGallery').addEventListener('click',()=>{close();if(typeof window.__dgCreatePost==='function')window.__dgCreatePost(true);});
  $('dcsCreateTab').addEventListener('click',()=>{close();if(typeof window.__dgCreatePost==='function')window.__dgCreatePost();});
  $('dcsStart').addEventListener('click',startCamera);
- $('dcsFlip').addEventListener('click',async()=>{facing=facing==='window.__dgCurrentUser'?'environment':'window.__dgCurrentUser';await startCamera();});
+ $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
  $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
  $('dcsTorch').addEventListener('click',async()=>{const t=stream?.getVideoTracks()[0];try{const c=t?.getCapabilities?.()||{};if(c.torch)await t.applyConstraints({advanced:[{torch:true}]});}catch(e){status('Flash is unavailable on this camera.');}});
  $('dcsEffect').addEventListener('change',()=>{if(stream&&!recordedBlob){if(raf)cancelAnimationFrame(raf);draw();}});
