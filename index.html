@@ -1081,6 +1081,38 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 @media(max-width:560px){body.auth-required .auth-gate{padding:12px 9px 24px}.dg-public-hero{padding:24px 17px 20px}.dg-public-actions{grid-template-columns:1fr}.dg-public-features{grid-template-columns:repeat(2,minmax(0,1fr));padding:15px 13px 10px;gap:9px}.dg-public-features article{padding:12px}.dg-public-footer{padding:12px 15px}}
 </style>
 
+<style id="dg-creator-watch-reference">
+.dg-watch-shell{background:#050b15;color:#fff;border-radius:16px;overflow:hidden;min-height:72vh}
+.dg-watch-head{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 12px;background:#071a35}
+.dg-watch-tabs{display:flex;gap:16px;overflow:auto;white-space:nowrap}.dg-watch-tabs button{background:transparent;color:#a9c4dc;font-weight:750;padding:6px 0}.dg-watch-tabs button.active{color:#fff;border-bottom:3px solid #12cfff}
+.dg-watch-feed{max-width:620px;margin:0 auto}.dg-watch-card{position:relative;min-height:72vh;background:#000;display:flex;align-items:center;justify-content:center;border-bottom:1px solid #17304b;overflow:hidden}
+.dg-watch-card video{width:100%;height:72vh;max-height:820px;object-fit:contain;background:#000}.dg-watch-overlay{position:absolute;left:14px;right:84px;bottom:18px;z-index:2;color:#fff;text-shadow:0 1px 4px #000}.dg-watch-author{font-weight:850;font-size:17px;margin-bottom:5px}.dg-watch-caption{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.dg-watch-actions{position:absolute;right:12px;bottom:26px;z-index:2;display:flex;flex-direction:column;gap:10px;align-items:center}.dg-watch-actions button{width:48px;height:48px;border-radius:50%;background:#ffffff20;color:#fff;font-size:20px;border:1px solid #ffffff40}.dg-watch-actions small{display:block;font-size:11px;color:#fff;text-align:center}
+.dg-watch-empty{padding:60px 22px;text-align:center;color:#d4e8fb}.dg-watch-empty button{margin-top:16px}
+@media(max-width:600px){.dg-watch-shell{border-radius:0;margin:0 -8px}.dg-watch-card,.dg-watch-shell{min-height:calc(100dvh - 145px)}.dg-watch-card video{height:calc(100dvh - 190px);min-height:520px}}
+</style>
+<style id="dg-creator-profile-reference">
+.dg-creator-cover{position:relative;min-height:210px;background:linear-gradient(135deg,#06152f,#075fc4 58%,#12bff2);background-size:cover;background-position:center;border-radius:16px 16px 0 0;overflow:hidden}
+.dg-creator-cover:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,rgba(2,10,24,.78))}
+.dg-creator-cover-title{position:absolute;z-index:1;left:20px;bottom:17px;color:#fff;text-shadow:0 2px 8px #0008}
+.dg-creator-cover-title strong{display:block;font-size:clamp(24px,5vw,34px);line-height:1.1}
+.dg-creator-summary{position:relative;padding:0 18px 18px}
+.dg-creator-identity{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.dg-creator-avatar{width:104px;height:104px;margin-top:-48px;position:relative;z-index:2;border:5px solid #fff;border-radius:50%;overflow:hidden;background:linear-gradient(135deg,#087cf0,#12cfff);display:grid;place-items:center;color:#fff;font-size:32px;font-weight:850}
+.dg-creator-avatar img{width:100%;height:100%;object-fit:cover}
+.dg-creator-stats{display:flex;gap:clamp(12px,4vw,28px);flex-wrap:wrap;margin:13px 0;color:#60758c}
+.dg-creator-stats b{display:block;color:#10243d;font-size:19px}
+.dg-creator-actions{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.dg-creator-actions button{min-height:42px;border-radius:24px;padding:0 20px}
+.dg-creator-bio{white-space:pre-wrap;color:#344e69;margin:10px 0}
+.dg-creator-highlights{display:flex;gap:15px;overflow:auto;padding:12px 0}
+.dg-creator-highlight{min-width:72px;text-align:center;font-size:12px;color:#52677e}
+.dg-creator-highlight i{display:grid;place-items:center;width:66px;height:66px;border-radius:50%;border:3px solid #087cf0;background:#e8f5ff;font-style:normal;font-size:24px;margin:0 auto 6px}
+.dg-creator-tabs{display:flex;border-top:1px solid #d7e9fa;border-bottom:1px solid #d7e9fa}
+.dg-creator-tabs button{flex:1;min-height:48px;background:transparent;color:#60758c;font-weight:800}
+.dg-creator-tabs button.active{color:#087cf0;border-bottom:3px solid #12bff2}
+@media(max-width:600px){.dg-creator-cover{min-height:175px}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -2770,13 +2802,16 @@ async function requestDgCompanyWithdrawal(event){
 }
 
 function dgProfileMarkup(profile){
- const own=profile.id===myId();
- const displayName=profile.display_name||profile.name||profile.username||'DANEGRAM Member';
- const avatarUrl=profile.avatar_display_url||profile.avatar_url||'';
- const coverUrl=profile.cover_display_url||profile.cover_url||'';
- const bio=profile.bio||'Welcome to my DANEGRAM profile.';
- const postsForProfile=posts.filter(p=>p.user_id===profile.id);
- return `<div class="card"><div class="profile-cover" style="${coverUrl?`background-image:url('${safe(coverUrl)}');background-size:cover;background-position:center`:''}"></div><div class="profile-info">${avatar(displayName,'',avatarUrl)}<h2>${safe(displayName)}${own?premiumProfileMark():''}</h2><div class="muted">@${safe(profile.username||'danegrammember')}</div><p>${safe(bio)}</p><div class="profile-stats"><span><b id="dgPostCount">${postsForProfile.length}</b> posts</span><span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowing" style="background:none;border:0;padding:0;color:inherit;cursor:pointer"><b id="dgFollowingCount">—</b> following</button></span><span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowers" style="background:none;border:0;padding:0;color:inherit;cursor:pointer"><b id="dgFollowerCount">—</b> followers</button></span></div><div id="dgProfileActionArea" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>'}</div><div id="dgFollowRequestArea"></div></div></div><div class="section-heading">${own?'Your posts':safe(displayName)+"'s posts"}</div>${postsForProfile.map(postCard).join('')||`<div class="card empty">${own?'Your posts will appear here.':'No public posts to show yet.'}</div>`}`;
+  const own=profile.id===myId();
+  const displayName=profile.display_name||profile.name||profile.username||'DANEGRAM Member';
+  const avatarUrl=profile.avatar_display_url||profile.avatar_url||'';
+  const coverUrl=profile.cover_display_url||profile.cover_url||'';
+  const bio=profile.bio||'Welcome to my DANEGRAM profile.';
+  const postsForProfile=posts.filter(p=>String(p.user_id)===String(profile.id));
+  const videosForProfile=postsForProfile.filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
+  const coverStyle=coverUrl?"background-image:url('"+safe(coverUrl)+"')":"";
+  const avatarMarkup=avatarUrl?'<img src="'+safe(avatarUrl)+'" alt="'+safe(displayName)+' profile photo">':safe((displayName.trim()[0]||'D').toUpperCase());
+  return '<section class="card"><div class="dg-creator-cover" style="'+coverStyle+'"><div class="dg-creator-cover-title"><strong>'+safe(displayName)+'</strong><span>@'+safe(profile.username||'danegrammember')+'</span></div></div><div class="dg-creator-summary"><div class="dg-creator-identity"><div class="dg-creator-avatar">'+avatarMarkup+'</div><div class="small muted">'+(own?'Your creator and member profile':'DANEGRAM member profile')+'</div></div><h2 style="margin:8px 0 2px">'+safe(displayName)+(own?premiumProfileMark():'')+'</h2><div class="muted">@'+safe(profile.username||'danegrammember')+'</div><p class="dg-creator-bio">'+safe(bio)+'</p><div class="dg-creator-stats"><span><b id="dgPostCount">'+postsForProfile.length+'</b>Posts</span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowing" style="background:none;border:0;padding:0;color:inherit;text-align:left"><b id="dgFollowingCount">—</b>Following</button><button type="button" class="dg-profile-stat-link" id="dgOpenFollowers" style="background:none;border:0;padding:0;color:inherit;text-align:left"><b id="dgFollowerCount">—</b>Followers</button><span><b>'+videosForProfile.length+'</b>Videos</span></div><div id="dgProfileActionArea" class="dg-creator-actions">'+(own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>')+'</div><div id="dgFollowRequestArea"></div><div class="dg-creator-highlights"><div class="dg-creator-highlight"><i>＋</i>'+(own?'Add highlight':'Highlights')+'</div><div class="dg-creator-highlight"><i>▶</i>Videos</div><div class="dg-creator-highlight"><i>♡</i>Moments</div></div></div><nav class="dg-creator-tabs" aria-label="Creator profile sections"><button class="active" type="button">Posts</button><button type="button" data-go-watch="1">Videos</button><button type="button">About</button></nav></section><div class="section-heading">'+(own?'Your posts':safe(displayName)+"'s posts")+'</div>'+(postsForProfile.map(postCard).join('')||'<div class="card empty">'+(own?'Your posts will appear here.':'No public posts to show yet.')+'</div>');
 }
 async function dgLoadProfileSummary(profileId){
  const {data,error}=await supabaseClient.rpc('danegram_get_follow_summary',{p_profile_id:profileId});
@@ -3387,12 +3422,20 @@ window.addEventListener('focus',()=>dgRefreshVisiblePlatformPage());
 
 
 
+
+function dgWatchPage(){
+ const videos=(posts||[]).filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
+ const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button class="active" type="button">For You</button><button type="button">Following</button><button type="button">Community</button><button type="button">Drama</button></nav>';
+ if(!videos.length)return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'</header><div class="dg-watch-empty"><div style="font-size:42px">▶</div><h2>Your video world starts here</h2><p>Videos shared on DANEGRAM will appear in this vertical Watch experience.</p><button class="primary" id="dgWatchCreate">Create a video post</button></div></section>';
+ return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'<button class="dg-watch-search" id="dgWatchSearch" type="button" aria-label="Search creators">⌕</button></header><div class="dg-watch-feed">'+videos.map(p=>{const name=p.name||'DANEGRAM creator';return '<article class="dg-watch-card" data-watch-post="'+safe(p.id)+'"><video controls playsinline preload="metadata" src="'+safe(p.media)+'" aria-label="DANEGRAM video by '+safe(name)+'"></video><div class="dg-watch-overlay"><div class="dg-watch-author">'+safe(name)+'</div><div class="dg-watch-caption">'+safe(p.text||'Watch this video on DANEGRAM')+'</div></div><div class="dg-watch-actions"><button type="button" data-watch-profile="'+safe(p.user_id)+'" aria-label="Open creator profile">◉</button><small>Creator</small><button type="button" data-watch-share="'+safe(p.id)+'" aria-label="Share video">↗</button><small>Share</small></div></article>';}).join('')+'</div></section>';
+}
+
 function render(){let m=$('#mainContent');if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
 else if(currentPage==='friends')m.innerHTML=pageTemplate('Friends','Find people, follow their updates and build real connections.',[['👥','Friend requests','Review connection requests.'],['🔎','Find friends','Discover people you may know.'],['➕','Suggested people','Meet members with shared interests.']]);
 else if(['groups','communities'].includes(currentPage))m.innerHTML=dgGroupsPage();
 else if(currentPage==='group-room')m.innerHTML=dgGroupRoomPage(); 
 else if(currentPage==='calls')m.innerHTML=callsPage();
-else if(['watch','video'].includes(currentPage))m.innerHTML=pageTemplate('DANEGRAM Watch','Discover short videos and video posts from the community.',[['▶','Short videos','A dedicated vertical video experience will connect here.'],['🎬','Following','Videos from creators you follow.'],['🔥','Trending','Popular videos and topics.']]);
+else if(['watch','video'].includes(currentPage))m.innerHTML=dgWatchPage();
 else if(currentPage==='marketplace')m.innerHTML=dgMarketplacePage();
 else if(currentPage==='events')m.innerHTML=pageTemplate('Events','Discover online and local events and manage your invitations.',[['📅','Upcoming events','See events from your communities.'],['＋','Create event','Create an event for your audience.']]);
 else if(currentPage==='pages')m.innerHTML=pageTemplate('Pages','Follow public figures, creators, organisations and businesses.',[['⭐','Creator pages','Discover creators and their work.'],['🏢','Business pages','Connect with brands and services.']]);
@@ -3414,6 +3457,12 @@ else if(currentPage==='messages')m.innerHTML=`<section class="dg-inbox-page"><he
 else m.innerHTML=pageTemplate('DANEGRAM','Connect, share and grow together.',[['🌍','Community','Find your people.']]);
 $('#dgAdminCenterNav')?.toggleAttribute('hidden',!dgCompanyOwnerAccess);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===currentPage);if(['wallet','earnings'].includes(b.dataset.page))b.hidden=false});$('#messengerBtn')?.classList.toggle('active',currentPage==='messages');$('#notifyBtn')?.classList.toggle('active',currentPage==='notifications');$('#accountBtn')?.classList.toggle('active',currentPage==='profile');bindPage()}
 function bindPage(){
+ if(currentPage==='watch'||currentPage==='video'){
+  $('#dgWatchCreate')?.addEventListener('click',()=>createPost());
+  $('#dgWatchSearch')?.addEventListener('click',()=>dgOpenMemberSearch());
+  $('[data-watch-profile]').forEach(b=>b.addEventListener('click',()=>dgOpenMemberProfile(b.dataset.watchProfile)));
+  $('[data-watch-share]').forEach(b=>b.addEventListener('click',()=>{const p=posts.find(x=>String(x.id)===String(b.dataset.watchShare));if(p&&navigator.share)navigator.share({title:'DANEGRAM video',text:p.text||'Watch on DANEGRAM',url:location.href}).catch(()=>{});else if(p&&navigator.clipboard)navigator.clipboard.writeText(location.href).then(()=>alert('Link copied.')).catch(()=>{});}));
+ }
  if(currentPage==='blue-verification'){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
   $('#dgBlueCheckout')?.addEventListener('click',startBlueVerificationCheckout);
@@ -3429,7 +3478,7 @@ function bindPage(){
   $('#feedRefresh')?.addEventListener('click',async()=>{if(feedLoading)return;feedLoading=true;render();try{feedLimit=50;await loadSharedPosts()}finally{feedLoading=false;render()}});
   $('#feedLoadMore')?.addEventListener('click',async()=>{if(feedLoading||!feedHasMore)return;feedLoading=true;const button=$('#feedLoadMore');if(button){button.disabled=true;button.textContent='Loading…'}try{feedLimit+=50;await loadSharedPosts()}catch(error){feedLimit=Math.max(50,feedLimit-50);alert('Could not load older posts: '+(error.message||'Please try again.'))}finally{feedLoading=false;render()}});
  }
-if(currentPage==='profile'&&(dgViewedProfile||user)){dgLoadProfileSummary((dgViewedProfile||user).id).catch(e=>{const a=$('#dgProfileActionArea');if(a)a.textContent='Could not load follow information: '+(e.message||'Please try again.');});$('#dgOpenFollowers')?.addEventListener('click',()=>dgOpenFollowMembers('followers'));$('#dgOpenFollowing')?.addEventListener('click',()=>dgOpenFollowMembers('following'));}
+if(currentPage==='profile'&&(dgViewedProfile||user)){$('[data-go-watch]')?.addEventListener('click',()=>go('watch'));dgLoadProfileSummary((dgViewedProfile||user).id).catch(e=>{const a=$('#dgProfileActionArea');if(a)a.textContent='Could not load follow information: '+(e.message||'Please try again.');});$('#dgOpenFollowers')?.addEventListener('click',()=>dgOpenFollowMembers('followers'));$('#dgOpenFollowing')?.addEventListener('click',()=>dgOpenFollowMembers('following'));}
 $('#premiumProfileAction')?.addEventListener('click',()=>go('profile'));
 if(!['groups','communities','group-room'].includes(currentPage))$('#createGroup')?.addEventListener('click',createGroup);
 if(window.visualViewport){const syncChatViewport=()=>document.documentElement.style.setProperty('--dg-chat-vh',window.visualViewport.height+'px');syncChatViewport();window.visualViewport.addEventListener('resize',syncChatViewport);window.visualViewport.addEventListener('scroll',syncChatViewport);}
