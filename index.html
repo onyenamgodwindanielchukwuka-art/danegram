@@ -4783,17 +4783,36 @@ initializeSupabaseAuth();
  #dgCreateStudio #dcsStart{display:none}
  #dgCreateStudio #dcsPublish{min-width:180px;border-radius:26px;padding:13px 20px}
 }
+/* Camera modes, photo shutter and review state */
+#dgCreateStudio .dcs-modebar{display:flex;gap:10px;align-items:center;justify-content:center}
+#dgCreateStudio .dcs-modebar button.active{background:#fff;color:#111;border-color:#fff}
+#dgCreateStudio .dcs-photo{background:#fff!important;border:5px solid #fff!important;box-shadow:inset 0 0 0 3px #111}
+#dgCreateStudio .dcs-photo[hidden]{display:none!important}
+@media(max-width:760px){
+ #dgCreateStudio .dcs-modebar{position:absolute;left:0;right:0;bottom:202px;z-index:4;gap:9px;overflow-x:auto;justify-content:center;white-space:nowrap}
+ #dgCreateStudio .dcs-modebar button{flex:0 0 auto;background:transparent;border:0;color:#fff;padding:7px 8px;font-size:14px}
+ #dgCreateStudio .dcs-modebar button.active{background:#fff;color:#111;border-radius:22px}
+ #dgCreateStudio #dcsPhoto{position:absolute;left:50%;bottom:108px;transform:translateX(-50%);width:82px;height:82px;z-index:5}
+ #dgCreateStudio #dcsRecord{bottom:108px}
+ #dgCreateStudio .dcs-side{display:none}
+ #dgCreateStudio.reviewing .dcs-side{display:flex;position:absolute;left:0;right:0;bottom:0;padding:12px 16px 20px;background:linear-gradient(transparent,#000 25%);z-index:7}
+ #dgCreateStudio.reviewing #dcsCaption{display:block}
+ #dgCreateStudio.reviewing .dcs-status{position:static;text-align:left}
+ #dgCreateStudio.reviewing .dcs-control-row{position:static}
+ #dgCreateStudio.reviewing .dcs-modebar,#dgCreateStudio.reviewing .dcs-controls{display:none}
+ #dgCreateStudio.reviewing #dcsTrimPanel{display:block!important;color:#fff}
+}
 </style>
 <section id="dgCreateStudio" aria-label="DANEGRAM Create Studio" aria-modal="true" role="dialog">
  <header class="dcs-top"><div class="dcs-brand">DANEGRAM <span style="color:#14b8f2">CREATE STUDIO</span></div><button type="button" id="dcsClose" aria-label="Close Create Studio">✕ Close</button></header>
  <div class="dcs-wrap">
   <div>
    <div class="dcs-preview"><video id="dcsVideo" autoplay muted playsinline></video><canvas id="dcsCanvas"></canvas><span class="dcs-live-label" id="dcsLiveLabel">CAMERA PREVIEW</span></div>
-   <div class="dcs-controls">
+   <div class="dcs-modebar"><button type="button" id="dcsDuration10">10m</button><button type="button" id="dcsDuration60">60s</button><button type="button" id="dcsDuration15">15s</button><button type="button" id="dcsPhotoMode" class="active">PHOTO</button><button type="button" id="dcsTextMode">TEXT</button><button type="button" id="dcsGallery">Gallery</button></div><div class="dcs-controls">
     <button type="button" id="dcsFlip">↻ Switch camera</button>
     <button type="button" id="dcsMute">♫ Sound on</button>
     <button type="button" id="dcsTorch" disabled title="Torch is not available on every device">☼ Flash</button>
-    <button type="button" id="dcsRecord" class="dcs-record" aria-label="Start recording"></button>
+    <button type="button" id="dcsRecord" class="dcs-record" aria-label="Start recording" hidden></button><button type="button" id="dcsPhoto" class="dcs-record dcs-photo" aria-label="Take photo"></button>
     <button type="button" id="dcsStop" disabled>■ Stop</button>
     <button type="button" id="dcsRetake" disabled>↺ Retake</button>
    </div>
@@ -4818,11 +4837,11 @@ initializeSupabaseAuth();
 (()=>{
  const $=id=>document.getElementById(id);
  const root=$('dgCreateStudio'),video=$('dcsVideo'),canvas=$('dcsCanvas'),ctx=canvas.getContext('2d');
- let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='user',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null;
+ let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='user',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null,maxDurationMs=15000,recordingTimer=null;
  const status=s=>{const el=$('dcsStatus');if(el)el.textContent=s};
  const stopTracks=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(raf)cancelAnimationFrame(raf);raf=0;};
  const revoke=()=>{if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}};
- const close=()=>{if(recording&&recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();root.classList.remove('open');document.body.style.overflow='';revoke();recordedBlob=null;video.srcObject=null;video.removeAttribute('src');video.controls=false;};
+ const close=()=>{if(recordingTimer)clearTimeout(recordingTimer);recordingTimer=null;if(recording&&recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();root.classList.remove('open','reviewing');document.body.style.overflow='';revoke();recordedBlob=null;video.srcObject=null;video.removeAttribute('src');video.controls=false;};
  const draw=()=>{
   if(!stream||video.readyState<2)return;
   const w=720,h=1280;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -4857,14 +4876,40 @@ initializeSupabaseAuth();
    recorder.onstop=()=>{
     recordedBlob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});revoke();recordedUrl=URL.createObjectURL(recordedBlob);
     video.srcObject=null;video.src=recordedUrl;video.controls=true;video.muted=false;
-    $('dcsLiveLabel').textContent='RECORDING PREVIEW';$('dcsTrimPanel').classList.remove('dcs-hidden');
+    $('dcsLiveLabel').textContent='RECORDING PREVIEW';root.classList.add('reviewing');$('dcsTrimPanel').classList.remove('dcs-hidden');
     $('dcsTrimEnd').value=String(Math.max(.1,video.duration||0));setButtons();status('Recording ready. Review your video, add a caption and publish when ready.');
    };
-   recorder.start(250);recording=true;startedAt=Date.now();setButtons();status('Recording… '+(muted?'Microphone muted.':'Sound is being recorded.'));
+   recorder.start(250);recording=true;startedAt=Date.now();if(recordingTimer)clearTimeout(recordingTimer);recordingTimer=setTimeout(stopRecording,maxDurationMs);setButtons();status('Recording… '+(muted?'Microphone muted.':'Sound is being recorded.'));
   }catch(e){status('Recording is not supported on this browser: '+(e.message||''));}
  }
- function stopRecording(){if(recorder&&recorder.state!=='inactive'){recording=false;recorder.stop();}setButtons();}
- function retake(){recordedBlob=null;revoke();$('dcsTrimPanel').classList.add('dcs-hidden');$('dcsLiveLabel').textContent='CAMERA PREVIEW';video.controls=false;video.src='';video.srcObject=stream;if(stream)video.play().catch(()=>{});setButtons();status('Ready for another take.');}
+ function stopRecording(){if(recordingTimer)clearTimeout(recordingTimer);recordingTimer=null;if(recorder&&recorder.state!=='inactive'){recording=false;recorder.stop();}setButtons();}
+ function retake(){recordedBlob=null;revoke();root.classList.remove('reviewing');$('dcsTrimPanel').classList.add('dcs-hidden');$('dcsLiveLabel').textContent='CAMERA PREVIEW';video.controls=false;video.src='';video.srcObject=stream;if(stream)video.play().catch(()=>{});setButtons();status('Ready for another take.');}
+ async function publishPhoto(){
+  if(!stream||!canvas.width){status('Start the camera before taking a photo.');return;}
+  const button=$('dcsPhoto');button.disabled=true;status('Saving your photo to DANEGRAM…');
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',.92));
+  if(!blob){status('Could not capture this photo. Please try again.');button.disabled=false;return;}
+  if(!supabaseClient||!user||!currentSession){status('Please sign in again before publishing.');button.disabled=false;return;}
+  let path=null;
+  try{
+   path=user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.jpg';
+   const {error:uploadError}=await supabaseClient.storage.from('danegram-media').upload(path,blob,{contentType:'image/jpeg',cacheControl:'3600',upsert:false});
+   if(uploadError)throw uploadError;
+   const {error}=await supabaseClient.from('posts').insert({user_id:user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'image',visibility:'public'});
+   if(error)throw error;
+   status('Photo published.');button.textContent='✓';stopTracks();setTimeout(()=>{close();if(typeof loadSharedPosts==='function')loadSharedPosts().then(()=>{if(typeof go==='function')go('home');});},500);
+  }catch(e){if(path)try{await supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}status('Photo was not published: '+(e.message||'Please try again.'));button.disabled=false;}
+ }
+ function setCaptureMode(mode){
+  const photo=mode==='photo';$('dcsPhoto').hidden=!photo;$('dcsRecord').hidden=photo;
+  ['dcsDuration10','dcsDuration60','dcsDuration15','dcsPhotoMode','dcsTextMode'].forEach(id=>$(id)?.classList.remove('active'));
+  if(mode==='photo')$('dcsPhotoMode').classList.add('active');
+  if(mode==='video10'){$('dcsDuration10').classList.add('active');maxDurationMs=600000;}
+  if(mode==='video60'){$('dcsDuration60').classList.add('active');maxDurationMs=60000;}
+  if(mode==='video15'){$('dcsDuration15').classList.add('active');maxDurationMs=15000;}
+  if(mode!=='photo')$('dcsRecord').hidden=false;
+  status(photo?'Photo mode. Tap the shutter to capture a photo.':'Video mode. Tap the shutter to record a video.');
+ }
  async function publish(){
   if(!recordedBlob){status('Record a video before publishing.');return;}
   if(!supabaseClient||!user||!currentSession){status('Please sign in again before publishing.');return;}
@@ -4883,6 +4928,13 @@ initializeSupabaseAuth();
    status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
   }
  }
+ $('dcsPhoto').addEventListener('click',publishPhoto);
+ $('dcsPhotoMode').addEventListener('click',()=>setCaptureMode('photo'));
+ $('dcsDuration15').addEventListener('click',()=>setCaptureMode('video15'));
+ $('dcsDuration60').addEventListener('click',()=>setCaptureMode('video60'));
+ $('dcsDuration10').addEventListener('click',()=>setCaptureMode('video10'));
+ $('dcsTextMode').addEventListener('click',()=>{close();if(typeof createPost==='function')createPost();});
+ $('dcsGallery').addEventListener('click',()=>{close();if(typeof createPost==='function')createPost(true);});
  $('dcsStart').addEventListener('click',startCamera);
  $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
  $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
