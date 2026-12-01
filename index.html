@@ -1127,7 +1127,7 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 .dg-watch-overlay{left:16px!important;right:84px!important;bottom:22px!important;z-index:4!important}
 .dg-watch-author{font-size:16px!important;color:#fff!important;cursor:pointer}
 .dg-watch-caption{font-size:14px!important;color:#fff!important;line-height:1.35}
-.dg-watch-actions{right:12px!important;bottom:34px!important;gap:4px!important}
+.dg-watch-actions{right:12px!important;bottom:34px!important;gap:4px!important;z-index:12!important;pointer-events:auto!important}.dg-watch-actions button,.dg-watch-sound,.dg-watch-play{pointer-events:auto!important;touch-action:manipulation!important;cursor:pointer!important}.dg-watch-play{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;border:1px solid #ffffff88;background:#0006;color:#fff;font-size:24px;opacity:0;transition:opacity .15s}.dg-watch-card:not(.is-playing) .dg-watch-play,.dg-watch-card.playback-blocked .dg-watch-play{opacity:1}.dg-watch-error{position:absolute;z-index:10;left:12px;right:80px;top:50%;padding:12px;border-radius:12px;background:#000b;color:#fff;font-size:13px}
 .dg-watch-actions button{border:0!important;background:transparent!important;color:#fff!important;font-size:30px!important;width:48px!important;height:48px!important;text-shadow:0 1px 5px #000}
 .dg-watch-actions small{margin-bottom:7px!important;text-shadow:0 1px 5px #000}
 .dg-watch-actions .dg-watch-avatar{height:58px!important;width:58px!important;border:2px solid #fff!important;border-radius:50%!important;overflow:hidden!important;margin-bottom:14px}
@@ -3552,73 +3552,109 @@ else m.innerHTML=pageTemplate('DANEGRAM','Connect, share and grow together.',[['
 $('#dgAdminCenterNav')?.toggleAttribute('hidden',!dgCompanyOwnerAccess);$$('[data-page]').forEach(b=>{b.classList.toggle('active',b.dataset.page===currentPage);if(['wallet','earnings'].includes(b.dataset.page))b.hidden=false});$('#messengerBtn')?.classList.toggle('active',currentPage==='messages');$('#notifyBtn')?.classList.toggle('active',currentPage==='notifications');$('#accountBtn')?.classList.toggle('active',currentPage==='profile');bindPage()}
 function bindPage(){
  if(currentPage==='watch'||currentPage==='video'){
+  const feed=$('#dgWatchFeed');
   $('#dgWatchCreate')?.addEventListener('click',()=>createPost());
   $('#dgWatchSearch')?.addEventListener('click',()=>dgOpenMemberSearch());
-  const watchCards=$$('.dg-watch-card');
-  const watchVideos=watchCards.map(card=>card.querySelector('video')).filter(Boolean);
-  const stopOtherVideos=active=>watchVideos.forEach(v=>{if(v!==active){v.pause();}});
-  const playWatchVideo=async(video,card)=>{
-   if(!video)return;stopOtherVideos(video);
-   try{video.muted=true;await video.play();card?.classList.add('is-playing');const overlay=card?.querySelector('[data-watch-play]');if(overlay)overlay.textContent='Ⅱ';}
-   catch(error){console.warn('DANEGRAM Watch playback was blocked or unavailable:',error?.message||error);card?.classList.add('playback-blocked');}
+  const cards=$$('.dg-watch-card'),videos=cards.map(card=>card.querySelector('video')).filter(Boolean);
+  let observer=null;
+  const pauseOthers=active=>videos.forEach(video=>{if(video!==active)video.pause();});
+  const startVideo=async(video)=>{
+   if(!video)return false;
+   pauseOthers(video);
+   try{
+    video.playsInline=true;video.setAttribute('playsinline','');video.setAttribute('webkit-playsinline','');
+    video.muted=true;
+    if(video.readyState===0)video.load();
+    await video.play();
+    video.closest('.dg-watch-card')?.classList.add('is-playing');
+    const control=video.closest('.dg-watch-card')?.querySelector('[data-watch-play]');
+    if(control)control.textContent='Ⅱ';
+    return true;
+   }catch(error){
+    console.warn('DANEGRAM Watch could not start this video:',error?.name,error?.message);
+    video.closest('.dg-watch-card')?.classList.add('playback-blocked');
+    return false;
+   }
   };
   if('IntersectionObserver' in window){
-   const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
-    const video=entry.target,card=video.closest('.dg-watch-card');
-    if(entry.isIntersecting&&entry.intersectionRatio>=.65)playWatchVideo(video,card);
+   observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
+    const video=entry.target;
+    if(entry.isIntersecting&&entry.intersectionRatio>=.55)startVideo(video);
     else video.pause();
-   }),{threshold:[0,.25,.65,1]});
-   watchVideos.forEach(video=>observer.observe(video));
-  }else watchVideos.forEach(video=>playWatchVideo(video,video.closest('.dg-watch-card')));
-  watchVideos.forEach(video=>{
-   video.addEventListener('click',()=>{if(video.paused)playWatchVideo(video,video.closest('.dg-watch-card'));else video.pause();});
+   }),{threshold:[0,.2,.55,.8,1]});
+   videos.forEach(video=>observer.observe(video));
+  }else videos.forEach(video=>startVideo(video));
+  videos.forEach(video=>{
    video.addEventListener('playing',()=>video.closest('.dg-watch-card')?.classList.add('is-playing'));
-   video.addEventListener('pause',()=>video.closest('.dg-watch-card')?.classList.remove('is-playing'));
-   video.addEventListener('error',()=>{const card=video.closest('.dg-watch-card');if(card){card.classList.add('video-error');let note=card.querySelector('.dg-watch-error');if(!note){note=document.createElement('div');note.className='dg-watch-error';note.textContent='This video could not be loaded. The media file may be unavailable.';card.appendChild(note);}}});
-   video.addEventListener('loadedmetadata',()=>{if(video.videoWidth===0)console.warn('DANEGRAM Watch received video metadata without dimensions.');});
-  });
-  $$('[data-watch-play]').forEach(button=>button.addEventListener('click',()=>{
-   const card=button.closest('.dg-watch-card'),video=card?.querySelector('video');if(!video)return;
-   if(video.paused)playWatchVideo(video,card);else{video.pause();button.textContent='▶';}
-  }));
-  $$('[data-watch-sound]').forEach(button=>button.addEventListener('click',async()=>{
-   const card=button.closest('.dg-watch-card'),video=card?.querySelector('video');if(!video)return;
-   if(video.paused)await playWatchVideo(video,card);
-   video.muted=!video.muted;button.textContent=video.muted?'♪':'♫';
-   button.setAttribute('aria-label',video.muted?'Turn sound on':'Mute video');
-   if(!video.muted){try{await video.play();}catch(error){video.muted=true;button.textContent='♪';alert('Tap the video again to start playback with sound.');}}
-  }));
-  $$('[data-watch-profile]').forEach(b=>b.addEventListener('click',()=>dgOpenMemberProfile(b.dataset.watchProfile)));
-  $$('[data-watch-like]').forEach(button=>button.addEventListener('click',()=>postAction('like',button.dataset.watchLike,button)));
-  $$('[data-watch-comment]').forEach(button=>button.addEventListener('click',()=>{
-   const post=posts.find(p=>String(p.id)===String(button.dataset.watchComment));if(!post)return;
-   const comments=(post.comments||[]).map(c=>renderDgComment(c,post.id)).join('');
-   openModal('Comments',`<div class="dg-watch-comments">${comments||'<p class="muted">No comments yet. Be the first to comment.</p>'}<form id="dgWatchCommentForm" class="comment-box"><input id="dgWatchCommentText" maxlength="2000" placeholder="Add a comment…" aria-label="Add a comment"><button class="primary" type="submit">Send</button></form></div>`);
-   $('#dgWatchCommentForm')?.addEventListener('submit',async e=>{e.preventDefault();const input=$('#dgWatchCommentText');await sendComment(post.id,input?.value||'',null,e.submitter);});
-  }));
-  $$('[data-watch-save]').forEach(button=>button.addEventListener('click',()=>{
-   const id=Number(button.dataset.watchSave),post=posts.find(p=>String(p.id)===String(id));if(!post)return;
-   if(!saved.includes(id)){saved.push(id);store.set('saved',saved);button.classList.add('saved');button.textContent='✓';button.setAttribute('aria-label','Video saved');}
-   else{saved=saved.filter(x=>x!==id);store.set('saved',saved);button.classList.remove('saved');button.textContent='▣';button.setAttribute('aria-label','Save video');}
-  }));
-  $$('[data-watch-share]').forEach(b=>b.addEventListener('click',async()=>{
-   const p=posts.find(x=>String(x.id)===String(b.dataset.watchShare));if(!p)return;
-   const url=location.origin+location.pathname+'#watch-'+encodeURIComponent(p.dbId||p.id);
-   try{if(navigator.share)await navigator.share({title:'DANEGRAM video',text:p.text||'Watch this video on DANEGRAM',url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert('DANEGRAM video link copied.');}else alert('Sharing is not available in this browser.');}catch(error){if(error?.name!=='AbortError')alert('Could not share this video. Please try again.');}
-  }));
-  $$('[data-watch-tab]').forEach(button=>button.addEventListener('click',()=>{
-   const tab=button.dataset.watchTab;
-   if(tab==='community'){go('groups');return;}
-   $$('[data-watch-tab]').forEach(item=>item.classList.toggle('active',item===button));
-   watchCards.forEach(card=>{
-    const p=posts.find(x=>String(x.id)===String(card.dataset.watchPost));
-    let visible=true;
-    if(tab==='following')visible=!!p&&(following||[]).some(f=>String(typeof f==='object'?(f.user_id||f.following_id||f.id):f)===String(p.user_id));
-    if(tab==='drama')visible=!!p&&(/drama/i.test((p.text||'')+' '+(p.category||'')));
-    card.hidden=!visible;if(!visible)card.querySelector('video')?.pause();
+   video.addEventListener('pause',()=>{const card=video.closest('.dg-watch-card');card?.classList.remove('is-playing');const control=card?.querySelector('[data-watch-play]');if(control)control.textContent='▶';});
+   video.addEventListener('error',()=>{
+    const card=video.closest('.dg-watch-card');if(!card)return;
+    card.classList.add('video-error');
+    let note=card.querySelector('.dg-watch-error');
+    if(!note){note=document.createElement('div');note.className='dg-watch-error';note.textContent='This video could not be loaded. Check the video file and storage permissions.';card.appendChild(note);}
+    console.error('DANEGRAM Watch media error:',video.currentSrc,video.error?.code,video.error?.message);
    });
-   const feed=$('#dgWatchFeed');if(feed)feed.scrollTop=0;
-  }));
+  });
+  // One delegated handler keeps every Watch control responsive after feed refreshes.
+  feed?.addEventListener('click',async event=>{
+   const button=event.target.closest('button');if(!button||!feed.contains(button))return;
+   const card=button.closest('.dg-watch-card');
+   if(button.matches('[data-watch-play]')){
+    event.preventDefault();const video=card?.querySelector('video');if(!video)return;
+    if(video.paused)await startVideo(video);else video.pause();
+    return;
+   }
+   if(button.matches('[data-watch-sound]')){
+    event.preventDefault();const video=card?.querySelector('video');if(!video)return;
+    if(video.paused)await startVideo(video);
+    video.muted=!video.muted;button.textContent=video.muted?'♪':'♫';
+    button.setAttribute('aria-label',video.muted?'Turn sound on':'Mute video');
+    if(!video.muted){try{await video.play();}catch(error){video.muted=true;button.textContent='♪';alert('Your browser blocked audio. Tap the video to start it, then turn sound on.');}}
+    return;
+   }
+   if(button.matches('[data-watch-profile]')){
+    event.preventDefault();dgOpenMemberProfile(button.dataset.watchProfile);return;
+   }
+   if(button.matches('[data-watch-like]')){
+    event.preventDefault();await postAction('like',button.dataset.watchLike,button);return;
+   }
+   if(button.matches('[data-watch-comment]')){
+    event.preventDefault();
+    const post=posts.find(p=>String(p.id)===String(button.dataset.watchComment));if(!post)return;
+    const comments=(post.comments||[]).map(c=>renderDgComment(c,post.id)).join('');
+    openModal('Comments',`<div class="dg-watch-comments">${comments||'<p class="muted">No comments yet. Be the first to comment.</p>'}<form id="dgWatchCommentForm" class="comment-box"><input id="dgWatchCommentText" maxlength="2000" placeholder="Add a comment…" aria-label="Add a comment"><button class="primary" type="submit">Send</button></form></div>`);
+    $('#dgWatchCommentForm')?.addEventListener('submit',async e=>{e.preventDefault();const input=$('#dgWatchCommentText');await sendComment(post.id,input?.value||'',null,e.submitter);});
+    return;
+   }
+   if(button.matches('[data-watch-save]')){
+    event.preventDefault();const id=Number(button.dataset.watchSave);
+    if(saved.includes(id))saved=saved.filter(value=>Number(value)!==id);else saved.push(id);
+    store.set('saved',saved);const active=saved.includes(id);
+    button.classList.toggle('saved',active);button.textContent=active?'✓':'▣';
+    button.setAttribute('aria-label',active?'Video saved':'Save video');return;
+   }
+   if(button.matches('[data-watch-share]')){
+    event.preventDefault();const post=posts.find(p=>String(p.id)===String(button.dataset.watchShare));if(!post)return;
+    const url=location.origin+location.pathname+'#watch-'+encodeURIComponent(post.dbId||post.id);
+    try{if(navigator.share)await navigator.share({title:'DANEGRAM video',text:post.text||'Watch this video on DANEGRAM',url});else if(navigator.clipboard){await navigator.clipboard.writeText(url);alert('DANEGRAM video link copied.');}else alert('Sharing is not available in this browser.');}
+    catch(error){if(error?.name!=='AbortError')alert('Could not share this video: '+(error.message||'Please try again.'));}
+    return;
+   }
+   if(button.matches('[data-watch-tab]')){
+    event.preventDefault();const tab=button.dataset.watchTab;
+    if(tab==='community'){go('groups');return;}
+    $$('[data-watch-tab]').forEach(item=>item.classList.toggle('active',item===button));
+    cards.forEach(item=>{
+     const post=posts.find(p=>String(p.id)===String(item.dataset.watchPost));
+     const followed=(following||[]).some(f=>String(typeof f==='object'?(f.user_id||f.following_id||f.id):f)===String(post?.user_id));
+     const visible=tab==='foryou'||(tab==='following'&&followed)||(tab==='drama'&&!!post&&/drama/i.test((post.text||'')+' '+(post.category||'')));
+     item.hidden=!visible;if(!visible)item.querySelector('video')?.pause();
+    });
+    if(feed)feed.scrollTop=0;return;
+   }
+  });
+  // If the browser initially blocks autoplay, a tap on the video itself retries playback.
+  videos.forEach(video=>video.addEventListener('click',()=>{if(video.paused)startVideo(video);else video.pause();}));
  }
  if(currentPage==='blue-verification'){
   loadBlueVerificationStatus().then(a=>{const box=$('#dgBlueStatus');if(box&&a){box.textContent=a._unavailable?'Status temporarily unavailable':String(a.status||'pending_review').replace(/[_-]/g,' ');box.className='dg-blue-status '+safe(a.status||'');}});
@@ -4769,7 +4805,7 @@ $('#premiumSettingsAction')?.addEventListener('click',()=>{closeModal();go('prem
 }
 
 function securityModal(){openModal('Security & Trust Centre',`<div class="contact">🛡️ Fake-account detection <span class="muted small">Planned</span></div><div class="contact">🚩 Impersonation reporting <span class="muted small">Planned</span></div><div class="contact">⛔ Account blocking <span class="muted small">Planned</span></div><div class="contact">🔐 Two-factor authentication <span class="muted small">Planned</span></div><div class="contact">🔔 Suspicious-login alerts <span class="muted small">Planned</span></div><div class="contact">🧑 Human verification appeals <span class="muted small">Planned</span></div><div class="contact">📱 Active session management <span class="muted small">Planned</span></div><div class="notice">These protections require server-side authentication, database policies, risk checks and human moderation workflows. A front-end switch alone cannot secure an account.</div>`)}
-function go(p){if(['wallet','earnings'].includes(p)&&!dgCanUseWalletEarnings()){currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'});return}currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'})}
+function go(p){if(['wallet','earnings'].includes(p)&&!dgCanUseWalletEarnings()){currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'});return}currentPage=p;render();window.scrollTo({top:0,behavior:'smooth'});if(['watch','video'].includes(p)&&supabaseClient&&currentSession&&user){loadSharedPosts().then(()=>{if(currentPage===p)render()}).catch(error=>console.warn('DANEGRAM Watch refresh failed:',error?.message||error));}}
 $$('[data-page]').forEach(b=>b.addEventListener('click',()=>go(b.dataset.page)));
 $('#brandProfile')?.addEventListener('click',()=>{dgViewedProfile=null;dgFollowSummary=null;go('profile')});
 $('#createBtn')?.addEventListener('click',()=>createPost());
