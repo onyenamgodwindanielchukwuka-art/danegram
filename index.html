@@ -1113,6 +1113,60 @@ body.auth-required .dg-public-landing{width:min(780px,100%);max-height:none;over
 .dg-creator-tabs button.active{color:#087cf0;border-bottom:3px solid #12bff2}
 @media(max-width:600px){.dg-creator-cover{min-height:175px}}
 </style>
+<style id="dg-tiktok-reference-layout">
+.dg-watch-shell{background:#050505!important;color:#fff!important;border-radius:0!important;margin:0!important;min-height:calc(100dvh - 150px)!important;overflow:hidden}
+.dg-watch-head{position:absolute!important;left:0;right:0;top:0;z-index:8;background:linear-gradient(#0009,transparent)!important;padding:16px 14px 12px!important;justify-content:center!important}
+.dg-watch-head>strong{display:none}
+.dg-watch-tabs{justify-content:center!important;gap:18px!important}
+.dg-watch-tabs button{font-size:14px!important;color:#ffffffb8!important}
+.dg-watch-tabs button.active{color:#fff!important;border-color:#fff!important}
+.dg-watch-search{position:absolute;right:12px;top:10px;background:transparent!important;color:#fff!important;font-size:26px!important}
+.dg-watch-feed{max-width:none!important;margin:0!important}
+.dg-watch-card{height:calc(100dvh - 145px)!important;min-height:560px!important;max-height:900px!important;scroll-snap-align:start;position:relative!important;background:#000!important;border:0!important;overflow:hidden!important}
+.dg-watch-video{position:absolute!important;inset:0;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover!important;background:#000!important}
+.dg-watch-overlay{left:16px!important;right:84px!important;bottom:22px!important;z-index:4!important}
+.dg-watch-author{font-size:16px!important;color:#fff!important;cursor:pointer}
+.dg-watch-caption{font-size:14px!important;color:#fff!important;line-height:1.35}
+.dg-watch-actions{right:12px!important;bottom:34px!important;gap:4px!important}
+.dg-watch-actions button{border:0!important;background:transparent!important;color:#fff!important;font-size:30px!important;width:48px!important;height:48px!important;text-shadow:0 1px 5px #000}
+.dg-watch-actions small{margin-bottom:7px!important;text-shadow:0 1px 5px #000}
+.dg-watch-actions .dg-watch-avatar{height:58px!important;width:58px!important;border:2px solid #fff!important;border-radius:50%!important;overflow:hidden!important;margin-bottom:14px}
+.dg-watch-avatar .avatar{width:100%;height:100%;border-radius:50%}
+.dg-watch-avatar .avatar img{width:100%;height:100%;object-fit:cover}
+.dg-watch-sound{position:absolute;right:16px;top:72px;z-index:5;background:#ffffff22;color:#fff;border:1px solid #ffffff66;border-radius:50%;width:38px;height:38px}
+.dg-creator-page{background:#050505!important;color:#fff!important;margin:-12px -8px 0!important;min-height:100vh}
+.dg-creator-page .dg-creator-cover{min-height:220px!important;border-radius:0!important;background-color:#161616!important}
+.dg-creator-page .dg-creator-cover:after{background:linear-gradient(transparent,#000b)!important}
+.dg-profile-back{position:absolute;z-index:3;top:12px;left:14px;background:#0007;color:#fff;border-radius:50%;width:42px;height:42px;font-size:28px}
+.dg-creator-page .dg-creator-cover-title{display:none}
+.dg-creator-page .dg-creator-summary{padding:0 18px 20px!important;background:#050505!important}
+.dg-creator-page .dg-creator-identity{justify-content:flex-end!important;min-height:0!important}
+.dg-creator-page .dg-creator-avatar{width:112px!important;height:112px!important;margin-top:-65px!important;margin-right:0!important;border:5px solid #050505!important;outline:3px solid #ec258b!important;background:#252525!important}
+.dg-creator-live-ring{position:absolute;right:8px;top:30px;background:#f12c87;color:#fff;border-radius:4px;padding:3px 8px;font-size:11px;font-weight:900}
+.dg-creator-page h2{font-size:25px!important;margin:8px 0 0!important;color:#fff!important}
+.dg-creator-handle{color:#bbb;font-size:14px}
+.dg-creator-page .dg-creator-stats{display:flex!important;gap:28px!important;margin:18px 0!important;color:#aaa!important}
+.dg-creator-page .dg-creator-stats b{font-size:24px!important;color:#fff!important}
+.dg-creator-page .dg-creator-actions{display:flex!important;gap:8px!important}
+.dg-creator-page .dg-creator-actions button{flex:1;border-radius:26px!important;min-height:46px!important;background:#242424!important;color:#fff!important;border:0!important}
+.dg-creator-page .dg-creator-actions button.primary{background:#242424!important}
+.dg-creator-page .dg-creator-bio{color:#eee!important;line-height:1.4}
+.dg-creator-badges{display:flex;gap:8px;overflow:auto;margin:12px 0}
+.dg-creator-badges span{white-space:nowrap;border:1px solid #444;border-radius:20px;padding:8px 12px;font-weight:800}
+.dg-creator-page .dg-creator-highlights{gap:18px!important;padding:12px 0!important}
+.dg-creator-page .dg-creator-highlight{min-width:70px!important;color:#fff!important;background:transparent!important;border:0!important}
+.dg-creator-page .dg-creator-highlight i{width:66px!important;height:66px!important;border:3px solid #555!important;background:#111!important;color:#fff!important}
+.dg-creator-page .dg-creator-tabs{border-color:#252525!important}
+.dg-creator-page .dg-creator-tabs button{color:#aaa!important;font-size:24px!important}
+.dg-creator-page .dg-creator-tabs button.active{color:#fff!important;border-color:#fff!important}
+.dg-profile-video-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;background:#000}
+.dg-profile-tile{position:relative;aspect-ratio:3/4;overflow:hidden;background:#171717;padding:0}
+.dg-profile-tile img,.dg-profile-tile video{width:100%;height:100%;object-fit:cover}
+.dg-profile-tile-play{position:absolute;left:8px;bottom:8px;color:#fff;text-shadow:0 1px 4px #000}
+.dg-profile-empty{grid-column:1/-1;padding:40px 16px;text-align:center;color:#aaa}
+@media(min-width:761px){.dg-watch-shell{min-height:75vh!important}.dg-watch-card{height:78vh!important}.dg-creator-page{max-width:760px;margin:0 auto!important;border-radius:12px;overflow:hidden}}
+@media(max-width:760px){.dg-watch-shell{margin:0 -8px!important}.dg-watch-card{height:calc(100dvh - 152px)!important}.dg-watch-feed{scroll-snap-type:y mandatory;overflow-y:auto;max-height:calc(100dvh - 150px)}.dg-creator-page{margin:0 -8px!important}}
+</style>
 </head>
 <body>
 <header class="topbar">
@@ -2802,16 +2856,18 @@ async function requestDgCompanyWithdrawal(event){
 }
 
 function dgProfileMarkup(profile){
-  const own=profile.id===myId();
-  const displayName=profile.display_name||profile.name||profile.username||'DANEGRAM Member';
-  const avatarUrl=profile.avatar_display_url||profile.avatar_url||'';
-  const coverUrl=profile.cover_display_url||profile.cover_url||'';
-  const bio=profile.bio||'Welcome to my DANEGRAM profile.';
-  const postsForProfile=posts.filter(p=>String(p.user_id)===String(profile.id));
-  const videosForProfile=postsForProfile.filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
-  const coverStyle=coverUrl?"background-image:url('"+safe(coverUrl)+"')":"";
-  const avatarMarkup=avatarUrl?'<img src="'+safe(avatarUrl)+'" alt="'+safe(displayName)+' profile photo">':safe((displayName.trim()[0]||'D').toUpperCase());
-  return '<section class="card"><div class="dg-creator-cover" style="'+coverStyle+'"><div class="dg-creator-cover-title"><strong>'+safe(displayName)+'</strong><span>@'+safe(profile.username||'danegrammember')+'</span></div></div><div class="dg-creator-summary"><div class="dg-creator-identity"><div class="dg-creator-avatar">'+avatarMarkup+'</div><div class="small muted">'+(own?'Your creator and member profile':'DANEGRAM member profile')+'</div></div><h2 style="margin:8px 0 2px">'+safe(displayName)+(own?premiumProfileMark():'')+'</h2><div class="muted">@'+safe(profile.username||'danegrammember')+'</div><p class="dg-creator-bio">'+safe(bio)+'</p><div class="dg-creator-stats"><span><b id="dgPostCount">'+postsForProfile.length+'</b>Posts</span><button type="button" class="dg-profile-stat-link" id="dgOpenFollowing" style="background:none;border:0;padding:0;color:inherit;text-align:left"><b id="dgFollowingCount">—</b>Following</button><button type="button" class="dg-profile-stat-link" id="dgOpenFollowers" style="background:none;border:0;padding:0;color:inherit;text-align:left"><b id="dgFollowerCount">—</b>Followers</button><span><b>'+videosForProfile.length+'</b>Videos</span></div><div id="dgProfileActionArea" class="dg-creator-actions">'+(own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>')+'</div><div id="dgFollowRequestArea"></div><div class="dg-creator-highlights"><div class="dg-creator-highlight"><i>＋</i>'+(own?'Add highlight':'Highlights')+'</div><div class="dg-creator-highlight"><i>▶</i>Videos</div><div class="dg-creator-highlight"><i>♡</i>Moments</div></div></div><nav class="dg-creator-tabs" aria-label="Creator profile sections"><button class="active" type="button">Posts</button><button type="button" data-go-watch="1">Videos</button><button type="button">About</button></nav></section><div class="section-heading">'+(own?'Your posts':safe(displayName)+"'s posts")+'</div>'+(postsForProfile.map(postCard).join('')||'<div class="card empty">'+(own?'Your posts will appear here.':'No public posts to show yet.')+'</div>');
+ const own=String(profile.id)===String(myId());
+ const displayName=profile.display_name||profile.name||profile.username||'DANEGRAM Member';
+ const avatarUrl=profile.avatar_display_url||profile.avatar_url||'';
+ const coverUrl=profile.cover_display_url||profile.cover_url||'';
+ const bio=profile.bio||'Welcome to my DANEGRAM profile.';
+ const items=posts.filter(p=>String(p.user_id)===String(profile.id));
+ const videos=items.filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
+ const media=items.filter(p=>p.media);
+ const avatarMarkup=avatarUrl?'<img src="'+safe(avatarUrl)+'" alt="'+safe(displayName)+' profile photo">':safe((displayName.trim()[0]||'D').toUpperCase());
+ const coverStyle=coverUrl?"background-image:url('"+safe(coverUrl)+"')":"";
+ const tiles=media.map(p=>'<button type="button" class="dg-profile-tile" data-profile-video="'+safe(p.id)+'">'+(String(p.mediaType||'').startsWith('video')?'<video muted playsinline preload="metadata" src="'+safe(p.media)+'"></video><span class="dg-profile-tile-play">▶</span>':'<img src="'+safe(p.media)+'" alt="Post image" loading="lazy">')+'</button>').join('');
+ return '<section class="dg-creator-page"><div class="dg-creator-cover" style="'+coverStyle+'"><button type="button" class="dg-profile-back" onclick="history.back()" aria-label="Back">‹</button><div class="dg-creator-cover-title"><strong>'+safe(displayName)+'</strong><span>@'+safe(profile.username||'danegrammember')+'</span></div></div><div class="dg-creator-summary"><div class="dg-creator-identity"><div class="dg-creator-avatar">'+avatarMarkup+'</div><div class="dg-creator-live-ring">LIVE</div></div><h2>'+safe(displayName)+(own?premiumProfileMark():'')+'</h2><div class="dg-creator-handle">@'+safe(profile.username||'danegrammember')+'</div><div class="dg-creator-stats"><span><b id="dgFollowingCount">—</b>Following</span><span><b id="dgFollowerCount">—</b>Followers</span><span><b>'+videos.length+'</b>Likes</span></div><div id="dgProfileActionArea" class="dg-creator-actions">'+(own?'<button class="primary" id="editProfile">Edit profile</button>':'<span class="small muted">Loading follow status…</span>')+'</div><div id="dgFollowRequestArea"></div><p class="dg-creator-bio">'+safe(bio)+'</p><div class="dg-creator-badges"><span>✦ Creator</span><span>▣ LIVE</span><span>★ Subscription</span></div><div class="dg-creator-highlights"><button class="dg-creator-highlight"><i>＋</i>Add</button><button class="dg-creator-highlight"><i>♡</i>Highlights</button><button class="dg-creator-highlight"><i>▶</i>Videos</button><button class="dg-creator-highlight"><i>✦</i>Moments</button></div><nav class="dg-creator-tabs" aria-label="Creator profile sections"><button class="active" type="button" data-profile-tab="videos">▦</button><button type="button" data-profile-tab="liked">♡</button><button type="button" data-profile-tab="reposts">⇄</button></nav><div class="dg-profile-video-grid">'+(tiles||'<div class="dg-profile-empty">Your videos and posts will appear here.</div>')+'</div></div></section>';
 }
 async function dgLoadProfileSummary(profileId){
  const {data,error}=await supabaseClient.rpc('danegram_get_follow_summary',{p_profile_id:profileId});
@@ -3425,11 +3481,13 @@ window.addEventListener('focus',()=>dgRefreshVisiblePlatformPage());
 
 function dgWatchPage(){
  const videos=(posts||[]).filter(p=>p.media&&String(p.mediaType||'').toLowerCase().startsWith('video'));
- const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button class="active" type="button">For You</button><button type="button">Following</button><button type="button">Community</button><button type="button">Drama</button></nav>';
- if(!videos.length)return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'</header><div class="dg-watch-empty"><div style="font-size:42px">▶</div><h2>Your video world starts here</h2><p>Videos shared on DANEGRAM will appear in this vertical Watch experience.</p><button class="primary" id="dgWatchCreate">Create a video post</button></div></section>';
- return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>DANEGRAM WATCH</strong>'+tabs+'<button class="dg-watch-search" id="dgWatchSearch" type="button" aria-label="Search creators">⌕</button></header><div class="dg-watch-feed">'+videos.map(p=>{const name=p.name||'DANEGRAM creator';return '<article class="dg-watch-card" data-watch-post="'+safe(p.id)+'"><video controls playsinline preload="metadata" src="'+safe(p.media)+'" aria-label="DANEGRAM video by '+safe(name)+'"></video><div class="dg-watch-overlay"><div class="dg-watch-author">'+safe(name)+'</div><div class="dg-watch-caption">'+safe(p.text||'Watch this video on DANEGRAM')+'</div></div><div class="dg-watch-actions"><button type="button" data-watch-profile="'+safe(p.user_id)+'" aria-label="Open creator profile">◉</button><small>Creator</small><button type="button" data-watch-share="'+safe(p.id)+'" aria-label="Share video">↗</button><small>Share</small></div></article>';}).join('')+'</div></section>';
+ const tabs='<nav class="dg-watch-tabs" aria-label="Video feeds"><button class="active" type="button" data-watch-tab="foryou">For You</button><button type="button" data-watch-tab="following">Following</button><button type="button" data-watch-tab="community">Community</button><button type="button" data-watch-tab="drama">Drama</button></nav>';
+ if(!videos.length)return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>WATCH</strong>'+tabs+'</header><div class="dg-watch-empty"><div style="font-size:42px">▶</div><h2>Your video world starts here</h2><p>Videos shared on DANEGRAM will appear here.</p><button class="primary" id="dgWatchCreate">Create a video</button></div></section>';
+ return '<section class="dg-watch-shell"><header class="dg-watch-head"><strong>WATCH</strong>'+tabs+'<button class="dg-watch-search" id="dgWatchSearch" type="button" aria-label="Search creators">⌕</button></header><div class="dg-watch-feed">'+videos.map(p=>{
+  const creator=p.name||'DANEGRAM creator',liked=!!p.liked;
+  return '<article class="dg-watch-card" data-watch-post="'+safe(p.id)+'"><video class="dg-watch-video" autoplay muted loop playsinline preload="metadata" src="'+safe(p.media)+'" aria-label="DANEGRAM video by '+safe(creator)+'"></video><button type="button" class="dg-watch-sound" data-watch-sound aria-label="Unmute video">♪</button><div class="dg-watch-overlay"><div class="dg-watch-author" data-watch-profile="'+safe(p.user_id)+'">'+safe(creator)+'</div><div class="dg-watch-caption">'+safe(p.text||'Watch this video on DANEGRAM')+'</div></div><div class="dg-watch-actions"><button type="button" class="dg-watch-avatar" data-watch-profile="'+safe(p.user_id)+'">'+avatar(creator,'',p.avatarUrl)+'</button><button type="button" data-action="like" data-id="'+safe(p.id)+'" class="'+(liked?'liked':'')+'">♥</button><small>'+(p.likes||0)+'</small><button type="button" data-action="comment" data-id="'+safe(p.id)+'">●</button><small>'+(p.commentCount||0)+'</small><button type="button" data-action="save" data-id="'+safe(p.id)+'">▣</button><small>Save</small><button type="button" data-watch-share="'+safe(p.id)+'">➤</button><small>Share</small></div></article>';
+ }).join('')+'</div></section>';
 }
-
 function render(){let m=$('#mainContent');if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
 else if(currentPage==='friends')m.innerHTML=pageTemplate('Friends','Find people, follow their updates and build real connections.',[['👥','Friend requests','Review connection requests.'],['🔎','Find friends','Discover people you may know.'],['➕','Suggested people','Meet members with shared interests.']]);
 else if(['groups','communities'].includes(currentPage))m.innerHTML=dgGroupsPage();
@@ -4665,5 +4723,187 @@ initializeSupabaseAuth();
  window.addEventListener('pagehide',()=>document.querySelectorAll('video.post-media').forEach(v=>v.pause()));
 })();
 </script>
+<style id="dg-create-studio-styles">
+#dgCreateStudio{position:fixed;inset:0;z-index:9999;background:#030914;color:#f5f9ff;display:none;overflow:auto;font-family:inherit}
+#dgCreateStudio.open{display:block}
+#dgCreateStudio .dcs-top{height:64px;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;background:#071a35;border-bottom:1px solid #163b63;position:sticky;top:0;z-index:3}
+#dgCreateStudio .dcs-brand{font-weight:900;letter-spacing:.5px;color:#fff}
+#dgCreateStudio button,#dgCreateStudio select,#dgCreateStudio input{font:inherit}
+#dgCreateStudio button{cursor:pointer;border:1px solid #23527d;background:#102b4b;color:#f5f9ff;border-radius:12px;padding:10px 14px;font-weight:750}
+#dgCreateStudio button.primary{background:linear-gradient(110deg,#087cf0,#08bce9);border:0;color:#fff}
+#dgCreateStudio button:disabled{opacity:.45;cursor:not-allowed}
+#dgCreateStudio .dcs-wrap{max-width:1100px;margin:0 auto;padding:18px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(260px,.8fr);gap:18px}
+#dgCreateStudio .dcs-preview{position:relative;background:#000;border:1px solid #163b63;border-radius:20px;overflow:hidden;min-height:380px;display:grid;place-items:center}
+#dgCreateStudio video{display:block;width:100%;max-height:70vh;aspect-ratio:9/16;object-fit:contain;background:#000}
+#dgCreateStudio canvas{display:none}
+#dgCreateStudio .dcs-live-label{position:absolute;left:14px;top:14px;background:#071a35d9;border:1px solid #28608d;padding:6px 10px;border-radius:30px;font-size:12px}
+#dgCreateStudio .dcs-side{background:#071a35;border:1px solid #163b63;border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:13px}
+#dgCreateStudio .dcs-side h2{margin:0;font-size:20px}
+#dgCreateStudio .dcs-muted{color:#a9c4dc;font-size:13px}
+#dgCreateStudio .dcs-controls{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;padding:12px}
+#dgCreateStudio .dcs-control-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#dgCreateStudio select,#dgCreateStudio textarea,#dgCreateStudio input[type=range]{width:100%;background:#030d1b;color:#fff;border:1px solid #23527d;border-radius:10px;padding:10px}
+#dgCreateStudio textarea{min-height:95px;resize:vertical}
+#dgCreateStudio .dcs-status{min-height:22px;color:#8edcff;font-size:13px}
+#dgCreateStudio .dcs-record{width:64px;height:64px;border-radius:50%;padding:0;border:4px solid #b8dfff;background:#e11d48}
+#dgCreateStudio .dcs-record.recording{background:#f8fafc;box-shadow:0 0 0 7px #e11d4840}
+#dgCreateStudio .dcs-trim{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#dgCreateStudio .dcs-trim label{font-size:12px;color:#a9c4dc}
+#dgCreateStudio .dcs-hidden{display:none!important}
+@media(max-width:760px){#dgCreateStudio .dcs-wrap{grid-template-columns:1fr;padding:10px}#dgCreateStudio .dcs-preview{min-height:0}#dgCreateStudio video{height:min(58vh,620px);max-height:620px}#dgCreateStudio .dcs-side{padding:13px}}
+
+/* DANEGRAM mobile creator camera — full-screen camera-first layout */
+@media(max-width:760px){
+ #dgCreateStudio{background:#050505;overflow:hidden}
+ #dgCreateStudio .dcs-top{position:absolute;top:0;left:0;right:0;height:76px;padding:12px 20px;background:linear-gradient(#0008,transparent);border:0}
+ #dgCreateStudio .dcs-brand{display:none}
+ #dgCreateStudio #dcsClose{background:#ffffff18;border:0;border-radius:50%;width:44px;height:44px;padding:0;font-size:0}
+ #dgCreateStudio #dcsClose:after{content:"×";font-size:30px}
+ #dgCreateStudio .dcs-wrap{display:block;width:100%;height:100dvh;max-width:none;margin:0;padding:0}
+ #dgCreateStudio .dcs-wrap>div:first-child{height:100%;position:relative}
+ #dgCreateStudio .dcs-preview{position:absolute;inset:0;border:0;border-radius:0;min-height:0;height:100%;background:#050505}
+ #dgCreateStudio video{width:100%;height:100%;max-height:none;aspect-ratio:auto;object-fit:cover}
+ #dgCreateStudio .dcs-live-label{display:none}
+ #dgCreateStudio .dcs-controls{position:absolute;right:12px;top:100px;bottom:210px;width:58px;padding:0;display:flex;flex-direction:column;justify-content:space-between;align-items:center;gap:7px}
+ #dgCreateStudio .dcs-controls button{width:46px;height:46px;padding:0;border:0;background:#ffffff18;border-radius:50%;font-size:0}
+ #dgCreateStudio #dcsFlip:after{content:"↻";font-size:26px}
+ #dgCreateStudio #dcsMute:after{content:"♫";font-size:22px}
+ #dgCreateStudio #dcsTorch:after{content:"ϟ";font-size:24px}
+ #dgCreateStudio #dcsStop:after{content:"■";font-size:20px}
+ #dgCreateStudio #dcsRetake:after{content:"↺";font-size:22px}
+ #dgCreateStudio #dcsRecord{position:absolute;left:50%;bottom:122px;transform:translateX(-50%);width:82px;height:82px;border:5px solid #fff;background:#f8fafc;border-radius:50%;box-shadow:inset 0 0 0 3px #111}
+ #dgCreateStudio #dcsRecord.recording{background:#ec174c}
+ #dgCreateStudio .dcs-side{position:absolute;left:0;right:0;bottom:0;border:0;border-radius:0;padding:0 18px 20px;background:linear-gradient(transparent,#0009 24%,#000 72%);display:flex;gap:8px}
+ #dgCreateStudio .dcs-side>div:first-child,#dgCreateStudio .dcs-side>label[for="dcsEffect"],#dgCreateStudio #dcsEffect,#dgCreateStudio .dcs-side>p{display:none}
+ #dgCreateStudio .dcs-side>label[for="dcsCaption"]{display:none}
+ #dgCreateStudio #dcsCaption{min-height:42px;max-height:60px;background:#ffffff18;border:1px solid #ffffff55;border-radius:12px;color:#fff}
+ #dgCreateStudio #dcsTrimPanel{display:none}
+ #dgCreateStudio .dcs-status{position:absolute;left:14px;right:14px;bottom:96px;min-height:18px;text-align:center;font-size:11px;color:#fff}
+ #dgCreateStudio .dcs-control-row{position:absolute;left:0;right:0;bottom:18px;justify-content:center}
+ #dgCreateStudio #dcsStart{display:none}
+ #dgCreateStudio #dcsPublish{min-width:180px;border-radius:26px;padding:13px 20px}
+}
+</style>
+<section id="dgCreateStudio" aria-label="DANEGRAM Create Studio" aria-modal="true" role="dialog">
+ <header class="dcs-top"><div class="dcs-brand">DANEGRAM <span style="color:#14b8f2">CREATE STUDIO</span></div><button type="button" id="dcsClose" aria-label="Close Create Studio">✕ Close</button></header>
+ <div class="dcs-wrap">
+  <div>
+   <div class="dcs-preview"><video id="dcsVideo" autoplay muted playsinline></video><canvas id="dcsCanvas"></canvas><span class="dcs-live-label" id="dcsLiveLabel">CAMERA PREVIEW</span></div>
+   <div class="dcs-controls">
+    <button type="button" id="dcsFlip">↻ Switch camera</button>
+    <button type="button" id="dcsMute">♫ Sound on</button>
+    <button type="button" id="dcsTorch" disabled title="Torch is not available on every device">☼ Flash</button>
+    <button type="button" id="dcsRecord" class="dcs-record" aria-label="Start recording"></button>
+    <button type="button" id="dcsStop" disabled>■ Stop</button>
+    <button type="button" id="dcsRetake" disabled>↺ Retake</button>
+   </div>
+  </div>
+  <aside class="dcs-side">
+   <div><h2>Create something worth sharing.</h2><p class="dcs-muted">Record a video with your camera, choose an effect, review it and publish it to DANEGRAM.</p></div>
+   <label class="dcs-muted" for="dcsEffect">Camera effect</label>
+   <select id="dcsEffect"><option value="none">Natural</option><option value="contrast(1.12) saturate(1.18)">Vivid</option><option value="sepia(.28) saturate(1.15)">Warm</option><option value="grayscale(1)">Black &amp; white</option><option value="contrast(1.18) saturate(.82) brightness(.94)">Cinema</option></select>
+   <label class="dcs-muted" for="dcsCaption">Caption</label>
+   <textarea id="dcsCaption" maxlength="5000" placeholder="Tell your world what this video is about…"></textarea>
+   <div id="dcsTrimPanel" class="dcs-hidden">
+    <strong>Trim preview</strong><p class="dcs-muted">Choose the section to preview. The original recording is retained for publishing.</p>
+    <div class="dcs-trim"><label>Start (seconds)<input id="dcsTrimStart" type="number" min="0" step=".1" value="0"></label><label>End (seconds)<input id="dcsTrimEnd" type="number" min="0" step=".1" value="0"></label></div>
+   </div>
+   <div id="dcsStatus" class="dcs-status" role="status" aria-live="polite">Allow camera and microphone access to begin.</div>
+   <div class="dcs-control-row"><button type="button" id="dcsStart" class="primary">Start camera</button><button type="button" id="dcsPublish" class="primary" disabled>Publish video</button></div>
+   <p class="dcs-muted">Your video is uploaded to your DANEGRAM media storage and published as a public video post. Camera access is requested only after you open Create Studio.</p>
+  </aside>
+ </div>
+</section>
+<script id="dg-create-studio-module">
+(()=>{
+ const $=id=>document.getElementById(id);
+ const root=$('dgCreateStudio'),video=$('dcsVideo'),canvas=$('dcsCanvas'),ctx=canvas.getContext('2d');
+ let stream=null,recorder=null,chunks=[],recordedBlob=null,recordedUrl=null,facing='user',muted=false,frame=0,recording=false,startedAt=0,raf=0,trimTimer=null;
+ const status=s=>{const el=$('dcsStatus');if(el)el.textContent=s};
+ const stopTracks=()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}if(raf)cancelAnimationFrame(raf);raf=0;};
+ const revoke=()=>{if(recordedUrl){URL.revokeObjectURL(recordedUrl);recordedUrl=null;}};
+ const close=()=>{if(recording&&recorder&&recorder.state!=='inactive')recorder.stop();stopTracks();root.classList.remove('open');document.body.style.overflow='';revoke();recordedBlob=null;video.srcObject=null;video.removeAttribute('src');video.controls=false;};
+ const draw=()=>{
+  if(!stream||video.readyState<2)return;
+  const w=720,h=1280;if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  ctx.save();ctx.clearRect(0,0,w,h);ctx.filter=$('dcsEffect').value;
+  const vw=video.videoWidth||w,vh=video.videoHeight||h,scale=Math.max(w/vw,h/vh),sw=w/scale,sh=h/scale,sx=(vw-sw)/2,sy=(vh-sh)/2;
+  ctx.drawImage(video,sx,sy,sw,sh,0,0,w,h);ctx.restore();
+  raf=requestAnimationFrame(draw);
+ };
+ async function startCamera(){
+  if(!navigator.mediaDevices?.getUserMedia){status('This browser does not support camera access. Open DANEGRAM in an updated browser.');return;}
+  stopTracks();video.srcObject=null;video.removeAttribute('src');video.controls=false;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({audio:true,video:{facingMode:{ideal:facing},width:{ideal:1080},height:{ideal:1920}}});
+   video.srcObject=stream;video.muted=true;await video.play().catch(()=>{});
+   $('dcsStart').textContent='Restart camera';$('dcsRecord').disabled=false;$('dcsFlip').disabled=false;
+   const track=stream.getVideoTracks()[0];const caps=track?.getCapabilities?.()||{};
+   $('dcsTorch').disabled=!caps.torch;
+   if(raf)cancelAnimationFrame(raf);draw();status('Camera ready. Choose an effect and press the red button to record.');
+  }catch(e){status(e.name==='NotAllowedError'?'Camera or microphone permission was denied. Allow access in your browser settings and try again.':'Could not start the camera: '+(e.message||'Please try again.'));}
+ }
+ function setButtons(){
+  $('dcsStop').disabled=!recording;$('dcsRecord').disabled=recording||!stream;
+  $('dcsRetake').disabled=!recordedBlob;$('dcsPublish').disabled=!recordedBlob;
+  $('dcsRecord').classList.toggle('recording',recording);
+ }
+ function startRecording(){
+  if(!stream){status('Start the camera first.');return;}
+  const mime=['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported?.(t));
+  try{
+   const output=canvas.captureStream(30);if(!muted)stream.getAudioTracks().forEach(t=>output.addTrack(t));
+   recorder=new MediaRecorder(output,mime?{mimeType:mime}:undefined);chunks=[];recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+   recorder.onstop=()=>{
+    recordedBlob=new Blob(chunks,{type:recorder.mimeType||'video/webm'});revoke();recordedUrl=URL.createObjectURL(recordedBlob);
+    video.srcObject=null;video.src=recordedUrl;video.controls=true;video.muted=false;
+    $('dcsLiveLabel').textContent='RECORDING PREVIEW';$('dcsTrimPanel').classList.remove('dcs-hidden');
+    $('dcsTrimEnd').value=String(Math.max(.1,video.duration||0));setButtons();status('Recording ready. Review your video, add a caption and publish when ready.');
+   };
+   recorder.start(250);recording=true;startedAt=Date.now();setButtons();status('Recording… '+(muted?'Microphone muted.':'Sound is being recorded.'));
+  }catch(e){status('Recording is not supported on this browser: '+(e.message||''));}
+ }
+ function stopRecording(){if(recorder&&recorder.state!=='inactive'){recording=false;recorder.stop();}setButtons();}
+ function retake(){recordedBlob=null;revoke();$('dcsTrimPanel').classList.add('dcs-hidden');$('dcsLiveLabel').textContent='CAMERA PREVIEW';video.controls=false;video.src='';video.srcObject=stream;if(stream)video.play().catch(()=>{});setButtons();status('Ready for another take.');}
+ async function publish(){
+  if(!recordedBlob){status('Record a video before publishing.');return;}
+  if(!supabaseClient||!user||!currentSession){status('Please sign in again before publishing.');return;}
+  const button=$('dcsPublish');button.disabled=true;button.textContent='Uploading…';status('Uploading your video to DANEGRAM…');
+  let path=null;
+  try{
+   const ext=recordedBlob.type.includes('mp4')?'mp4':'webm';
+   path=user.id+'/posts/'+Date.now()+'-'+crypto.randomUUID()+'.'+ext;
+   const {error:uploadError}=await supabaseClient.storage.from('danegram-media').upload(path,recordedBlob,{contentType:recordedBlob.type||'video/webm',cacheControl:'3600',upsert:false});
+   if(uploadError)throw uploadError;
+   const {error}=await supabaseClient.from('posts').insert({user_id:window.user.id,content:$('dcsCaption').value.trim(),media_url:path,media_type:'video',visibility:'public'});
+   if(error)throw error;
+   status('Your video has been published.');button.textContent='Published';stopTracks();setTimeout(()=>{close();if(typeof loadSharedPosts==='function')loadSharedPosts().then(()=>{if(typeof go==='function')go('watch');});},700);
+  }catch(e){
+   if(path)try{await window.supabaseClient.storage.from('danegram-media').remove([path]);}catch(_){}
+   status('Video was not published: '+(e.message||'Please try again.'));button.disabled=false;button.textContent='Publish video';
+  }
+ }
+ $('dcsStart').addEventListener('click',startCamera);
+ $('dcsFlip').addEventListener('click',async()=>{facing=facing==='user'?'environment':'user';await startCamera();});
+ $('dcsMute').addEventListener('click',()=>{muted=!muted;$('dcsMute').textContent=muted?'♫ Sound off':'♫ Sound on';if(stream)stream.getAudioTracks().forEach(t=>t.enabled=!muted);});
+ $('dcsTorch').addEventListener('click',async()=>{const t=stream?.getVideoTracks()[0];try{const c=t?.getCapabilities?.()||{};if(c.torch)await t.applyConstraints({advanced:[{torch:true}]});}catch(e){status('Flash is unavailable on this camera.');}});
+ $('dcsEffect').addEventListener('change',()=>{if(stream&&!recordedBlob){if(raf)cancelAnimationFrame(raf);draw();}});
+ $('dcsRecord').addEventListener('click',startRecording);$('dcsStop').addEventListener('click',stopRecording);$('dcsRetake').addEventListener('click',retake);$('dcsPublish').addEventListener('click',publish);
+ $('dcsClose').addEventListener('click',close);
+ $('dcsTrimStart').addEventListener('change',()=>{const n=Math.max(0,Number($('dcsTrimStart').value)||0);if(video.duration)video.currentTime=Math.min(n,video.duration);});
+ $('dcsTrimEnd').addEventListener('change',()=>{const n=Math.max(.1,Number($('dcsTrimEnd').value)||video.duration||.1);if(video.duration&&n<=video.duration)video.currentTime=Math.max(0,n-.1);});
+ video.addEventListener('timeupdate',()=>{const end=Number($('dcsTrimEnd').value);if(recordedBlob&&end>0&&video.currentTime>=end)video.pause();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&root.classList.contains('open'))close();});
+ function open(){if(!window.user||!window.currentSession){if(typeof openAuth==='function')openAuth('login');else status('Please sign in to create a video.');return;}root.classList.add('open');document.body.style.overflow='hidden';status('Starting your camera…');startCamera();}
+ // Capture before the legacy quick-post handler so Create opens the full studio.
+ document.addEventListener('click',e=>{
+  const trigger=e.target.closest('#createBtn,[data-page="create"],[data-open-create-studio]');
+  if(!trigger)return;e.preventDefault();e.stopImmediatePropagation();open();
+ },true);
+ window.openDgCreateStudio=open;
+})();
+</script>
+
+
 </body>
 </html>
