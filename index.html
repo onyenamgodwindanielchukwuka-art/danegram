@@ -3213,11 +3213,21 @@ async function dgLoadGroupRoom(){
  if(membership)membership.innerHTML=g.joined?`<span class="dg-status-chip confirmed">Member · ${safe(g.role||'member')}</span>`:g.requested?'<span class="dg-status-chip">Join request pending</span>':'<span class="small muted">Join this community to participate.</span>';
  $('#dgRoomJoin')?.addEventListener('click',async()=>{await dgToggleGroupMembership(activeGroup);await dgLoadGroups();render()});
  $('#dgRoomLeave')?.addEventListener('click',async()=>{await dgToggleGroupMembership(activeGroup);await dgLoadGroups();render()});
- if(g.joined)$('#dgPublishGroupPost')?.addEventListener('click',async()=>{
-  const button=$('#dgPublishGroupPost'),content=$('#dgGroupPostText')?.value.trim(),visibility=$('#dgGroupPostVisibility')?.value||'members';if(!content){alert('Write something before publishing.');return}
-  button.disabled=true;button.textContent='Publishing…';
-  try{const {error}=await supabaseClient.from('posts').insert({user_id:myId(),content,media_type:'text',visibility:'public',group_id:activeGroup,group_post_visibility:visibility});if(error)throw error;$('#dgGroupPostText').value='';await dgLoadGroupPosts()}catch(e){alert('Could not publish community post: '+dgModuleError(e))}finally{button.disabled=false;button.textContent='Publish post'}
- });
+ if(g.joined){
+  const publishButton=$('#dgPublishGroupPost');
+  if(publishButton)publishButton.onclick=async()=>{
+   const button=publishButton,content=$('#dgGroupPostText')?.value.trim(),visibility=$('#dgGroupPostVisibility')?.value||'members';
+   if(button.dataset.submitting==='true')return;
+   if(!content){alert('Write something before publishing.');return}
+   button.dataset.submitting='true';button.disabled=true;button.textContent='Publishing…';
+   try{
+    const {error}=await supabaseClient.from('posts').insert({user_id:myId(),content,media_type:'text',visibility:'public',group_id:activeGroup,group_post_visibility:visibility});
+    if(error)throw error;
+    $('#dgGroupPostText').value='';await dgLoadGroupPosts();
+   }catch(e){alert('Could not publish community post: '+dgModuleError(e))}
+   finally{button.dataset.submitting='false';button.disabled=false;button.textContent='Publish post'}
+  };
+ }
  await dgLoadGroupPosts();
 }
 async function dgRefreshCurrentModule(){
