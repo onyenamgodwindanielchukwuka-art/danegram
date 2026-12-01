@@ -1309,7 +1309,7 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 .dg-group-post{padding:15px}
 .dg-group-post .post-media{display:block;width:100%;max-height:520px;object-fit:contain;border-radius:12px;margin-top:10px;background:#071a35}
 .dg-group-post .post-head{display:flex;align-items:center;gap:10px}
-.dg-group-post .post-meta{display:block;font-size:11px;color:#687f95;font-weight:400;margin-top:3px}</style>
+.dg-group-post .post-meta{display:block;font-size:11px;color:#687f95;font-weight:400;margin-top:3px}.dg-group-post .post-head{display:flex;align-items:center;gap:10px}.dg-group-post .post-head .more{margin-left:auto;border:0;background:transparent;color:#637b91;font-size:24px;padding:6px 10px;cursor:pointer}</style>
 <script>
 (async function(){
 // Load Supabase from more than one CDN. If the SDK cannot load, keep the
@@ -3201,6 +3201,7 @@ async function dgLoadGroupPosts(){
  host.innerHTML='<div class="small muted">Loading community discussions…</div>';
  const {data,error}=await supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,group_post_visibility,created_at').eq('group_id',activeGroup).order('created_at',{ascending:false}).limit(50);
  if(error){host.innerHTML='<div class="notice">Could not load community discussions: '+safe(dgModuleError(error))+'</div>';return}
+ window.dgCommunityPostCache=data||[];
  const rawRows=data||[];
  // Collapse rapid identical submissions in the display only; keep every database row untouched.
  const rows=[];
@@ -3215,7 +3216,38 @@ async function dgLoadGroupPosts(){
  const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];let profiles=[];
  if(ids.length){const result=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',ids);if(!result.error)profiles=result.data||[]}
  const byId=new Map(profiles.map(p=>[String(p.id),p]));
- host.innerHTML=rows.length?rows.map(post=>{const profile=byId.get(String(post.user_id))||{},author=profile.display_name||profile.username||'DANEGRAM member';const media=post.media_url?(post.media_type==='video'?'<video class="post-media" controls playsinline preload="metadata" src="'+safe(post.media_url)+'"></video>':'<img class="post-media" loading="lazy" alt="Community post media" src="'+safe(post.media_url)+'">'):'';return '<article class="card dg-group-post"><div class="post-head">'+avatar(author,'',profile.avatar_url||'')+'<span class="post-author">'+safe(author)+'<small class="post-meta">'+new Date(post.created_at).toLocaleString()+'</small></span></div>'+(post.content?'<div class="post-text">'+safe(post.content)+'</div>':'')+media+'<div class="small muted">Community post · '+(post.group_post_visibility==='public'?'Public':'Members')+'</div></article>'}).join(''):'<div class="card empty">No discussions yet. Start the first conversation in this community.</div>';
+ const hiddenIds=new Set(JSON.parse(sessionStorage.getItem('dgHiddenCommunityPosts')||'[]').map(String));
+ const visibleRows=rows.filter(post=>!hiddenIds.has(String(post.id)));
+ host.innerHTML=visibleRows.length?visibleRows.map(post=>{const profile=byId.get(String(post.user_id))||{},author=profile.display_name||profile.username||'DANEGRAM member',owner=String(post.user_id)===String(myId());const media=post.media_url?(post.media_type==='video'?'<video class="post-media" controls playsinline preload="metadata" src="'+safe(post.media_url)+'"></video>':'<img class="post-media" loading="lazy" alt="Community post media" src="'+safe(post.media_url)+'">'):'';return '<article class="card dg-group-post" data-group-post="'+safe(post.id)+'"><div class="post-head">'+avatar(author,'',profile.avatar_url||'')+'<span class="post-author">'+safe(author)+'<small class="post-meta">'+new Date(post.created_at).toLocaleString()+'</small></span><button class="more" type="button" data-group-post-options="'+safe(post.id)+'" aria-label="Post options">•••</button></div>'+(post.content?'<div class="post-text">'+safe(post.content)+'</div>':'')+media+'<div class="small muted">Community post · '+(post.group_post_visibility==='public'?'Public':'Members')+'</div></article>'}).join(''):'<div class="card empty">No discussions yet. Start the first conversation in this community.</div>';
+ host.querySelectorAll('[data-group-post-options]').forEach(button=>button.addEventListener('click',()=>dgOpenCommunityPostOptions(button.dataset.groupPostOptions)));
+}
+function dgOpenCommunityPostOptions(postId){
+ const {data:post}= {data:null};
+ const card=document.querySelector('[data-group-post="'+CSS.escape(String(postId))+'"]');if(!card)return;
+ const isOwner=card.dataset.owner==='true';
+ const row=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));
+ const owned=!!row&&String(row.user_id)===String(myId());
+ openModal('Post options','<p>Choose an action for this post.</p>'+(owned?'<button type="button" class="secondary full" id="dgCommunityEditPost">✏️ Edit post</button><br><br><button type="button" class="secondary full" id="dgCommunityDeletePost">🗑️ Delete post</button><br><br>':'')+'<button type="button" class="secondary full" id="dgCommunityReportPost">Report post</button><br><br><button type="button" class="secondary full" id="dgCommunityHidePost">Hide post</button>');
+ $('#dgCommunityEditPost')?.addEventListener('click',()=>dgEditCommunityPost(postId));
+ $('#dgCommunityDeletePost')?.addEventListener('click',()=>dgDeleteCommunityPost(postId));
+ $('#dgCommunityReportPost')?.addEventListener('click',()=>dgReportCommunityPost(postId));
+ $('#dgCommunityHidePost')?.addEventListener('click',()=>{const ids=new Set(JSON.parse(sessionStorage.getItem('dgHiddenCommunityPosts')||'[]').map(String));ids.add(String(postId));sessionStorage.setItem('dgHiddenCommunityPosts',JSON.stringify([...ids]));closeModal();dgLoadGroupPosts()});
+}
+async function dgEditCommunityPost(postId){
+ const post=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));if(!post||String(post.user_id)!==String(myId()))return;
+ openModal('Edit post','<div class="field"><label for="dgCommunityEditText">Post text</label><textarea id="dgCommunityEditText" maxlength="5000">'+safe(post.content||'')+'</textarea></div><div class="modal-actions"><button class="secondary" id="dgCommunityEditCancel">Cancel</button><button class="primary" id="dgCommunityEditSave">Save changes</button></div>');
+ $('#dgCommunityEditCancel')?.addEventListener('click',closeModal);
+ $('#dgCommunityEditSave')?.addEventListener('click',async()=>{const button=$('#dgCommunityEditSave'),content=$('#dgCommunityEditText')?.value.trim()||'';if(!content&&!post.media_url){alert('A post must contain text or media.');return}button.disabled=true;try{const {data,error}=await supabaseClient.from('posts').update({content}).eq('id',post.id).eq('user_id',myId()).select('id');if(error)throw error;if(!data?.length)throw new Error('Post could not be updated.');closeModal();await dgLoadGroupPosts()}catch(e){alert('Could not edit post: '+dgModuleError(e));button.disabled=false}});
+}
+async function dgDeleteCommunityPost(postId){
+ const post=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));if(!post||String(post.user_id)!==String(myId()))return;if(!confirm('Delete this community post? This cannot be undone.'))return;
+ try{const {data,error}=await supabaseClient.from('posts').delete().eq('id',post.id).eq('user_id',myId()).select('id');if(error)throw error;if(!data?.length)throw new Error('Post could not be deleted.');closeModal();await dgLoadGroupPosts()}catch(e){alert('Could not delete post: '+dgModuleError(e))}
+}
+async function dgReportCommunityPost(postId){
+ const post=window.dgCommunityPostCache?.find(x=>String(x.id)===String(postId));if(!post)return;
+ openModal('Report post','<div class="field"><label for="dgCommunityReportReason">Reason</label><select id="dgCommunityReportReason"><option value="spam">Spam</option><option value="harassment">Harassment or bullying</option><option value="hate">Hate or abusive content</option><option value="violence">Violence or dangerous content</option><option value="misinformation">False or misleading information</option><option value="other">Other</option></select></div><div class="field"><label for="dgCommunityReportDetails">Additional details (optional)</label><textarea id="dgCommunityReportDetails" maxlength="1000"></textarea></div><div class="modal-actions"><button class="secondary" id="dgCommunityReportCancel">Cancel</button><button class="primary" id="dgCommunityReportSend">Submit report</button></div>');
+ $('#dgCommunityReportCancel')?.addEventListener('click',closeModal);
+ $('#dgCommunityReportSend')?.addEventListener('click',async()=>{const button=$('#dgCommunityReportSend');button.disabled=true;try{const {error}=await supabaseClient.from('content_reports').insert({reporter_id:myId(),target_type:'post',target_id:post.id,reason:$('#dgCommunityReportReason').value,details:$('#dgCommunityReportDetails').value.trim()||null,status:'pending'});if(error)throw error;closeModal();alert('Thank you. Your report has been submitted for review.')}catch(e){alert('Could not submit report: '+dgModuleError(e));button.disabled=false}});
 }
 async function dgLoadGroupRoom(){
  if(!activeGroup||!supabaseClient||!myId())return;
