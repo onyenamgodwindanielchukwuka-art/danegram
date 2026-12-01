@@ -1287,6 +1287,13 @@ html,body{background:#f7fbff!important;color:#10243d!important}
 .dg-discover-person-open{font-size:10px;color:#087cf0;font-weight:800}
 @media(max-width:760px){.dg-discover-people-card{padding:12px!important}.dg-discover-person{flex-basis:178px}}
 
+
+/* Discover follow actions */
+.dg-discover-person{min-width:270px!important;max-width:310px!important;flex:0 0 270px!important}
+.dg-discover-person-open,.dg-discover-follow{border:0!important;background:transparent!important;color:#087cf0!important;font-size:11px!important;font-weight:800!important;padding:5px 3px!important}
+.dg-discover-follow{border-radius:8px!important;padding:7px 9px!important;background:#087cf0!important;color:#fff!important}
+.dg-discover-follow.is-done,.dg-discover-follow:disabled{background:#e5f2fc!important;color:#31516f!important;opacity:1!important}
+@media(max-width:760px){.dg-discover-person{min-width:270px!important;max-width:310px!important;flex-basis:270px!important}}
 /* Discover member cards: give full names enough room on narrow screens */
 .dg-discover-person{min-width:245px!important;max-width:270px!important;align-items:center!important;gap:9px!important}
 .dg-discover-person-name{display:block!important;flex:1 1 auto!important;min-width:0!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere!important;line-height:1.3!important}
@@ -1396,11 +1403,44 @@ async function dgLoadDiscoverCreators(){
  const host=$('#dgDiscoverPeople');if(!host||!supabaseClient||!myId())return;
  host.innerHTML='<div class="small muted">Finding creators and members…</div>';
  try{
-  const {data,error}=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').neq('id',myId()).limit(8);
-  if(error)throw error;
-  const people=data||[];
-  host.innerHTML=people.length?people.map(person=>'<button type="button" class="dg-discover-person" data-discover-person="'+safe(person.id)+'">'+avatar(person.display_name||person.username||'Member','',person.avatar_url||'')+'<span class="dg-discover-person-name">'+safe(person.display_name||person.username||'DANEGRAM member')+'<small>@'+safe(person.username||'member')+'</small></span><span class="dg-discover-person-open">View</span></button>').join(''):'<div class="small muted">New people will appear here as they join DANEGRAM.</div>';
+  const [peopleResult,followsResult,requestsResult]=await Promise.all([
+   supabaseClient.from('profiles').select('id,display_name,username,avatar_url,is_private').neq('id',myId()).limit(8),
+   supabaseClient.from('follows').select('following_id').eq('follower_id',myId()),
+   supabaseClient.from('follow_requests').select('recipient_id').eq('requester_id',myId()).eq('status','pending')
+  ]);
+  if(peopleResult.error)throw peopleResult.error;
+  if(followsResult.error)throw followsResult.error;
+  if(requestsResult.error)throw requestsResult.error;
+  const followed=new Set((followsResult.data||[]).map(x=>x.following_id));
+  const requested=new Set((requestsResult.data||[]).map(x=>x.recipient_id));
+  const people=peopleResult.data||[];
+  host.innerHTML=people.length?people.map(person=>{
+   const id=safe(person.id),name=safe(person.display_name||person.username||'DANEGRAM member'),username=safe(person.username||'member');
+   const state=followed.has(person.id)?'following':requested.has(person.id)?'requested':'follow';
+   const label=state==='following'?'Following':state==='requested'?'Requested':'Follow';
+   return '<div class="dg-discover-person">'+avatar(person.display_name||person.username||'Member','',person.avatar_url||'')+'<span class="dg-discover-person-name">'+name+'<small>@'+username+'</small></span><button type="button" class="dg-discover-person-open" data-discover-person="'+id+'">View</button><button type="button" class="dg-discover-follow '+(state!=='follow'?'is-done':'')+'" data-discover-follow="'+id+'" data-private="'+(person.is_private?'true':'false')+'" '+(state!=='follow'?'disabled':'')+'>'+label+'</button></div>';
+  }).join(''):'<div class="small muted">New people will appear here as they join DANEGRAM.</div>';
   host.querySelectorAll('[data-discover-person]').forEach(button=>button.addEventListener('click',()=>dgOpenMemberProfile(button.dataset.discoverPerson)));
+  host.querySelectorAll('[data-discover-follow]').forEach(button=>button.addEventListener('click',async()=>{
+   const targetId=button.dataset.discoverFollow,isPrivate=button.dataset.private==='true';
+   if(!myId()||targetId===myId())return;
+   button.disabled=true;button.textContent=isPrivate?'Requesting…':'Following…';
+   try{
+    if(isPrivate){
+     const {error}=await supabaseClient.from('follow_requests').insert({requester_id:myId(),recipient_id:targetId,status:'pending'});
+     if(error&&error.code!=='23505')throw error;
+     button.textContent='Requested';
+    }else{
+     const {error}=await supabaseClient.from('follows').insert({follower_id:myId(),following_id:targetId});
+     if(error&&error.code!=='23505')throw error;
+     button.textContent='Following';
+    }
+    button.classList.add('is-done');
+   }catch(e){
+    button.disabled=false;button.textContent='Follow';
+    alert('Could not follow this member: '+(e.message||'Please try again.'));
+   }
+  }));
  }catch(error){host.innerHTML='<div class="small muted">People discovery is temporarily unavailable.</div>';console.warn('DANEGRAM Discover people:',error.message);}
 }
 function homePage(){const discoverPosts=getSortedFeedPosts().filter(p=>dgDiscoverFilter==='all'||(dgDiscoverFilter==='videos'&&p.media&&String(p.mediaType||'').startsWith('video'))||(dgDiscoverFilter==='photos'&&p.media&&String(p.mediaType||'').startsWith('image'))||(dgDiscoverFilter==='text'&&!p.media));return `<section class="card dg-discover-people-card"><div class="dg-discover-people-heading"><span><b>Meet people</b><small>Discover members and creators on DANEGRAM</small></span><button type="button" class="secondary" id="dgDiscoverFindPeople">Find people</button></div><div id="dgDiscoverPeople" class="dg-discover-people-list"><div class="small muted">Loading people…</div></div></section><section class="card stories" id="dgStoriesStrip"><div class="story add dg-story-add" id="addStory"><div class="addcircle">＋</div><strong class="story-label" style="color:#111;text-shadow:none;text-align:center">Create story</strong></div><div class="small muted" style="align-self:center">Loading stories…</div></section><section class="card composer"><div class="composer-top">${avatar(name())}<button class="composer-input" id="composerOpen">What's on your mind, ${safe(name().split(' ')[0])}?</button></div><div class="composer-actions"><button id="photoPost">▧ Photo/video</button><button id="livePost">🔴 Live video</button><button id="feelingPost">☺ Feeling/activity</button></div></section><div class="feed-toolbar"><div class="section-heading">Your feed</div><div class="feed-tools"><label class="small muted" for="feedSort">Sort</label><select id="feedSort" aria-label="Sort feed"><option value="newest" ${feedSort==='newest'?'selected':''}>Newest</option><option value="oldest" ${feedSort==='oldest'?'selected':''}>Oldest</option><option value="popular" ${feedSort==='popular'?'selected':''}>Most liked</option></select><button class="secondary" id="feedRefresh" type="button" ${feedLoading?'disabled':''}>↻ Refresh</button></div></div><div class="dg-discover-filters" role="group" aria-label="Discover content filters"><button type="button" data-discover-filter="all" class="${dgDiscoverFilter==='all'?'active':''}">For you</button><button type="button" data-discover-filter="videos" class="${dgDiscoverFilter==='videos'?'active':''}">Videos</button><button type="button" data-discover-filter="photos" class="${dgDiscoverFilter==='photos'?'active':''}">Photos</button><button type="button" data-discover-filter="text" class="${dgDiscoverFilter==='text'?'active':''}">Text posts</button><button type="button" data-discover-filter="popular" class="${feedSort==='popular'?'active':''}">Popular</button></div>${discoverPosts.map(postCard).join('')||'<div class="card empty">No posts in this category yet. Try another filter.</div>'}${feedHasMore?'<div class="feed-more-wrap"><button class="secondary full" id="feedLoadMore" type="button">Load older posts</button></div>':''}`}
