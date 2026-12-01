@@ -3201,7 +3201,18 @@ async function dgLoadGroupPosts(){
  host.innerHTML='<div class="small muted">Loading community discussions…</div>';
  const {data,error}=await supabaseClient.from('posts').select('id,user_id,content,media_url,media_type,group_post_visibility,created_at').eq('group_id',activeGroup).order('created_at',{ascending:false}).limit(50);
  if(error){host.innerHTML='<div class="notice">Could not load community discussions: '+safe(dgModuleError(error))+'</div>';return}
- const rows=data||[],ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];let profiles=[];
+ const rawRows=data||[];
+ // Collapse rapid identical submissions in the display only; keep every database row untouched.
+ const rows=[];
+ const recentByKey=new Map();
+ for(const post of rawRows){
+  const key=[post.user_id||'',post.content||'',post.media_url||'',post.media_type||''].join('|');
+  const stamp=new Date(post.created_at).getTime();
+  const previous=recentByKey.get(key);
+  if(previous&&Math.abs(stamp-previous)<=2500)continue;
+  rows.push(post);recentByKey.set(key,stamp);
+ }
+ const ids=[...new Set(rows.map(x=>x.user_id).filter(Boolean))];let profiles=[];
  if(ids.length){const result=await supabaseClient.from('profiles').select('id,display_name,username,avatar_url').in('id',ids);if(!result.error)profiles=result.data||[]}
  const byId=new Map(profiles.map(p=>[String(p.id),p]));
  host.innerHTML=rows.length?rows.map(post=>{const profile=byId.get(String(post.user_id))||{},author=profile.display_name||profile.username||'DANEGRAM member';const media=post.media_url?(post.media_type==='video'?'<video class="post-media" controls playsinline preload="metadata" src="'+safe(post.media_url)+'"></video>':'<img class="post-media" loading="lazy" alt="Community post media" src="'+safe(post.media_url)+'">'):'';return '<article class="card dg-group-post"><div class="post-head">'+avatar(author,'',profile.avatar_url||'')+'<span class="post-author">'+safe(author)+'<small class="post-meta">'+new Date(post.created_at).toLocaleString()+'</small></span></div>'+(post.content?'<div class="post-text">'+safe(post.content)+'</div>':'')+media+'<div class="small muted">Community post · '+(post.group_post_visibility==='public'?'Public':'Members')+'</div></article>'}).join(''):'<div class="card empty">No discussions yet. Start the first conversation in this community.</div>';
