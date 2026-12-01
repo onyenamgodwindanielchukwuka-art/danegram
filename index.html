@@ -1401,24 +1401,36 @@ async function dgShowPostReactions(postId){
 function getSortedFeedPosts(){const list=[...posts];if(feedSort==='oldest')list.sort((a,b)=>new Date(a.createdAt||0)-new Date(b.createdAt||0));else if(feedSort==='popular')list.sort((a,b)=>(b.likes||0)-(a.likes||0)||new Date(b.createdAt||0)-new Date(a.createdAt||0));else list.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));return list}
 async function dgLoadDiscoverCreators(){
  const host=$('#dgDiscoverPeople');if(!host||!supabaseClient||!myId())return;
- host.innerHTML='<div class="small muted">Finding creators and members…</div>';
+ host.innerHTML='<div class="small muted">Finding people you may know…</div>';
  try{
   const [peopleResult,followsResult,requestsResult]=await Promise.all([
-   supabaseClient.from('profiles').select('id,display_name,username,avatar_url,is_private').neq('id',myId()).limit(8),
+   supabaseClient.from('profiles').select('id,display_name,username,avatar_url,is_private,is_blue_verified').neq('id',myId()).limit(30),
    supabaseClient.from('follows').select('following_id').eq('follower_id',myId()),
    supabaseClient.from('follow_requests').select('recipient_id').eq('requester_id',myId()).eq('status','pending')
   ]);
   if(peopleResult.error)throw peopleResult.error;
   if(followsResult.error)throw followsResult.error;
   if(requestsResult.error)throw requestsResult.error;
-  const followed=new Set((followsResult.data||[]).map(x=>x.following_id));
-  const requested=new Set((requestsResult.data||[]).map(x=>x.recipient_id));
-  const people=peopleResult.data||[];
-  host.innerHTML=people.length?people.map(person=>{
+  const followedIds=(followsResult.data||[]).map(x=>x.following_id);
+  const followed=new Set(followedIds),requested=new Set((requestsResult.data||[]).map(x=>x.recipient_id));
+  let mutualCounts=new Map();
+  if(followedIds.length){
+   const {data:mutualRows,error:mutualError}=await supabaseClient.from('follows').select('follower_id,following_id').in('follower_id',followedIds);
+   if(!mutualError){
+    for(const row of mutualRows||[]){
+     if(row.following_id===myId()||followed.has(row.following_id))continue;
+     mutualCounts.set(row.following_id,(mutualCounts.get(row.following_id)||0)+1);
+    }
+   }else console.info('DANEGRAM mutual-connection ranking unavailable:',mutualError.message);
+  }
+  const people=(peopleResult.data||[]).sort((a,b)=>(mutualCounts.get(b.id)||0)-(mutualCounts.get(a.id)||0));
+  host.innerHTML=people.length?people.slice(0,12).map(person=>{
    const id=safe(person.id),name=safe(person.display_name||person.username||'DANEGRAM member'),username=safe(person.username||'member');
    const state=followed.has(person.id)?'following':requested.has(person.id)?'requested':'follow';
    const label=state==='following'?'Following':state==='requested'?'Requested':'Follow';
-   return '<div class="dg-discover-person">'+avatar(person.display_name||person.username||'Member','',person.avatar_url||'')+'<span class="dg-discover-person-name">'+name+'<small>@'+username+'</small></span><button type="button" class="dg-discover-person-open" data-discover-person="'+id+'">View</button><button type="button" class="dg-discover-follow '+(state!=='follow'?'is-done':'')+'" data-discover-follow="'+id+'" data-private="'+(person.is_private?'true':'false')+'" '+(state!=='follow'?'disabled':'')+'>'+label+'</button></div>';
+   const mutual=mutualCounts.get(person.id)||0;
+   const hint=mutual?mutual+' mutual connection'+(mutual===1?'':'s'):(person.is_blue_verified?'Verified member':'Suggested member');
+   return '<div class="dg-discover-person">'+avatar(person.display_name||person.username||'Member','',person.avatar_url||'')+'<span class="dg-discover-person-name">'+name+'<small>@'+username+' · '+hint+'</small></span><button type="button" class="dg-discover-person-open" data-discover-person="'+id+'">View</button><button type="button" class="dg-discover-follow '+(state!=='follow'?'is-done':'')+'" data-discover-follow="'+id+'" data-private="'+(person.is_private?'true':'false')+'" '+(state!=='follow'?'disabled':'')+'>'+label+'</button></div>';
   }).join(''):'<div class="small muted">New people will appear here as they join DANEGRAM.</div>';
   host.querySelectorAll('[data-discover-person]').forEach(button=>button.addEventListener('click',()=>dgOpenMemberProfile(button.dataset.discoverPerson)));
   host.querySelectorAll('[data-discover-follow]').forEach(button=>button.addEventListener('click',async()=>{
