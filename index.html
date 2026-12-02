@@ -5684,12 +5684,22 @@ video { background:#05070b; }
    <section class="dgcn-view active" data-dgcn-view="accounts">
     <h3>Connect your platforms</h3><p class="muted small">Connections are not active until the provider authorization and DANEGRAM server integration are configured.</p>
     <div class="dgcn-grid" id="dgcnProviders"></div>
-    <div class="dgcn-note">Your approval is required before publishing. Provider access tokens will be stored server-side only. Never enter passwords or API secrets into this screen.</div>
+    <div class="dgcn-note">Add a public profile link that you own or are authorized to share. This is a public link listing, not an OAuth account connection. Never enter passwords, verification codes or API secrets here.</div>
+    <div class="dgcn-field"><label for="dgcnProviderSelect">Platform</label><select id="dgcnProviderSelect"></select></div>
+    <div class="dgcn-field"><label for="dgcnExternalUsername">Public username / channel name</label><input id="dgcnExternalUsername" maxlength="120" placeholder="e.g. @yourhandle"></div>
+    <div class="dgcn-field"><label for="dgcnExternalUrl">Public profile URL</label><input id="dgcnExternalUrl" type="url" maxlength="500" placeholder="https://…"></div>
+    <div class="dgcn-field"><label for="dgcnExternalDisplay">Display label (optional)</label><input id="dgcnExternalDisplay" maxlength="120" placeholder="Creator / business name"></div>
+    <label class="dgcn-check"><input id="dgcnExternalDiscoverable" type="checkbox" checked> Show this link in the public DANEGRAM Global Finder</label>
+    <button type="button" class="dgcn-primary" id="dgcnSaveExternal">Save public profile link</button>
+    <div class="dgcn-note" id="dgcnExternalStatus" role="status" aria-live="polite"></div>
+    <h3>Your external profile links</h3><div id="dgcnMyExternalProfiles" class="dgcn-grid"><div class="dgcn-note">Sign in to load your saved links.</div></div>
    </section>
    <section class="dgcn-view" data-dgcn-view="finder">
     <h3>Global People & Creator Finder</h3><p class="muted small">Search DANEGRAM public profiles and public external identities only when the source permits it.</p>
     <div class="dgcn-field"><label for="dgcnFinderQuery">Search public name, username or business</label><input id="dgcnFinderQuery" type="search" placeholder="Search public identities…"></div>
-    <div class="dgcn-note" id="dgcnFinderStatus">The public finder interface is ready. Live cross-platform search will be enabled as official provider APIs and approved public data sources are connected. No private account scraping is used.</div>
+    <button type="button" class="dgcn-secondary" id="dgcnRunFinder">Search public links</button>
+    <div class="dgcn-note" id="dgcnFinderStatus">Search member-submitted public external links only. Private profiles and private chats are never searched.</div>
+    <div id="dgcnFinderResults" class="dgcn-grid"></div>
    </section>
    <section class="dgcn-view" data-dgcn-view="publishing">
     <h3>Approval-first Publishing Studio</h3><p class="muted small">Prepare a draft and choose destinations. External publishing is not enabled until an approved connector is configured.</p>
@@ -5709,7 +5719,7 @@ video { background:#05070b; }
     <div class="dgcn-field"><label for="dgcnPublicName">Display name</label><input id="dgcnPublicName" placeholder="Your public display name"></div>
     <div class="dgcn-field"><label for="dgcnPublicHandle">DANEGRAM username</label><input id="dgcnPublicHandle" placeholder="@username"></div>
     <div class="dgcn-field"><label for="dgcnPublicLinks">Public external links (one per line)</label><textarea id="dgcnPublicLinks" placeholder="https://…"></textarea></div>
-    <div class="dgcn-note">This is a local preview only. Profile data will be loaded from your DANEGRAM account and saved only after the member-controlled profile integration is implemented.</div>
+    <div class="dgcn-note">This identity card can preview the public links you choose to share. Saved links are managed in Accounts and can be removed at any time.</div>
     <button type="button" class="dgcn-secondary" id="dgcnIdentityPreview">Preview identity card</button><div id="dgcnIdentityCard" class="dgcn-note" hidden></div>
    </section>
   </div>
@@ -5733,7 +5743,7 @@ video { background:#05070b; }
  const overlay=document.getElementById('dgConnectOverlay');
  if(!overlay||overlay.dataset.ready)return;overlay.dataset.ready='1';
  const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const open=()=>{overlay.classList.add('open');document.body.style.overflow='hidden';};
+ const open=()=>{overlay.classList.add('open');document.body.style.overflow='hidden';renderMyProfiles();};
  const close=()=>{overlay.classList.remove('open');document.body.style.overflow='';};
  document.getElementById('dgcnClose').addEventListener('click',close);
  overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
@@ -5746,7 +5756,48 @@ video { background:#05070b; }
   document.querySelectorAll('[data-dgcn-tab]').forEach(x=>x.classList.toggle('active',x===btn));
   document.querySelectorAll('[data-dgcn-view]').forEach(x=>x.classList.toggle('active',x.dataset.dgcnView===btn.dataset.dgcnTab));
  }));
+ document.querySelector('[data-dgcn-tab="accounts"]')?.addEventListener('click',renderMyProfiles);
+ document.querySelector('[data-dgcn-tab="finder"]')?.addEventListener('click',()=>{document.getElementById('dgcnFinderQuery')?.focus();});
+
  const providerMarkup=p=>'<article class="dgcn-provider"><span class="dgcn-provider-icon">'+p.icon+'</span><div class="dgcn-provider-copy"><strong>'+p.name+'</strong><small>'+p.desc+'</small><span class="dgcn-state">Not connected</span></div><button type="button" data-dgcn-provider="'+p.id+'">Requirements</button></article>';
+ const providerSelect=document.getElementById('dgcnProviderSelect');
+ providerSelect.innerHTML=providers.map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('');
+ const statusBox=document.getElementById('dgcnExternalStatus');
+ const profileList=document.getElementById('dgcnMyExternalProfiles');
+ const setStatus=(msg)=>{if(statusBox)statusBox.textContent=msg;};
+ const signedIn=()=>!!(window.supabaseClient&&window.currentSession?.user?.id);
+ const safeUrl=(raw)=>{try{const u=new URL(raw);return u.protocol==='https:'?u:null;}catch{return null;}};
+ const renderMyProfiles=async()=>{
+  if(!profileList)return;
+  if(!signedIn()){profileList.innerHTML='<div class="dgcn-note">Sign in to manage your external links.</div>';return;}
+  profileList.innerHTML='<div class="dgcn-note">Loading your links…</div>';
+  const {data,error}=await window.supabaseClient.from('dg_external_profiles').select('id,provider_key,external_username,display_name,profile_url,is_discoverable,visibility').eq('user_id',window.currentSession.user.id).order('created_at',{ascending:false});
+  if(error){profileList.innerHTML='<div class="dgcn-note">Could not load links: '+esc(error.message)+'</div>';return;}
+  if(!data?.length){profileList.innerHTML='<div class="dgcn-note">No external profile links saved yet.</div>';return;}
+  profileList.innerHTML=data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||row.profile_url)+'</small><span class="dgcn-state">'+(row.is_discoverable?'Publicly discoverable':'Hidden from Finder')+'</span><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open profile</a></div><button type="button" data-dgcn-delete="'+esc(row.id)+'">Remove</button></article>';}).join('');
+  profileList.querySelectorAll('[data-dgcn-delete]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const {error}=await window.supabaseClient.from('dg_external_profiles').delete().eq('id',btn.dataset.dgcnDelete).eq('user_id',window.currentSession.user.id);if(error){setStatus('Could not remove link: '+error.message);btn.disabled=false;return;}setStatus('Public link removed.');await renderMyProfiles();}));
+ };
+ document.getElementById('dgcnSaveExternal')?.addEventListener('click',async()=>{
+  if(!signedIn()){setStatus('Please sign in to DANEGRAM before saving a profile link.');return;}
+  const provider_key=providerSelect.value,external_username=document.getElementById('dgcnExternalUsername').value.trim(),profile_url=document.getElementById('dgcnExternalUrl').value.trim(),display_name=document.getElementById('dgcnExternalDisplay').value.trim(),is_discoverable=document.getElementById('dgcnExternalDiscoverable').checked;
+  const url=safeUrl(profile_url);if(!external_username||!url){setStatus('Enter a public username and a valid HTTPS profile URL.');return;}
+  const btn=document.getElementById('dgcnSaveExternal');btn.disabled=true;btn.textContent='Saving…';
+  const {error}=await window.supabaseClient.from('dg_external_profiles').upsert({user_id:window.currentSession.user.id,provider_key,external_username,display_name:display_name||null,profile_url:url.href,visibility:'public',verification_source:'member_submitted',is_discoverable},{onConflict:'user_id,provider_key,external_username'});
+  if(error)setStatus('Could not save link: '+error.message);else{setStatus('Your public profile link has been saved.');document.getElementById('dgcnExternalUsername').value='';document.getElementById('dgcnExternalUrl').value='';document.getElementById('dgcnExternalDisplay').value='';await renderMyProfiles();}
+  btn.disabled=false;btn.textContent='Save public profile link';
+ });
+ const runFinder=async()=>{
+  const q=document.getElementById('dgcnFinderQuery').value.trim(),out=document.getElementById('dgcnFinderResults');if(!out)return;
+  if(q.length<2){out.innerHTML='<div class="dgcn-note">Enter at least two characters to search.</div>';return;}
+  out.innerHTML='<div class="dgcn-note">Searching public links…</div>';
+  let req=window.supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).or('external_username.ilike.%'+q.replace(/[,%()]/g,'')+'%,display_name.ilike.%'+q.replace(/[,%()]/g,'')+'%').limit(30);
+  const {data,error}=await req;
+  if(error){out.innerHTML='<div class="dgcn-note">Search unavailable: '+esc(error.message)+'</div>';return;}
+  out.innerHTML=data?.length?data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||'Public external profile')+'</small><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open public profile</a></div></article>';}).join(''):'<div class="dgcn-note">No matching public external links found.</div>';
+ };
+ document.getElementById('dgcnRunFinder')?.addEventListener('click',runFinder);
+ document.getElementById('dgcnFinderQuery')?.addEventListener('keydown',e=>{if(e.key==='Enter')runFinder();});
+
  document.getElementById('dgcnProviders').innerHTML=providers.map(providerMarkup).join('');
  document.getElementById('dgcnInboxProviders').innerHTML=providers.filter(p=>['telegram','whatsapp','instagram','facebook'].includes(p.id)).map(providerMarkup).join('');
  document.getElementById('dgcnDestinations').innerHTML=providers.map(p=>'<label class="dgcn-check"><input type="checkbox" value="'+p.id+'"> '+p.name+'</label>').join('');
