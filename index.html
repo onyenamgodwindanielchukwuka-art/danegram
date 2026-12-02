@@ -5765,13 +5765,13 @@ video { background:#05070b; }
  const statusBox=document.getElementById('dgcnExternalStatus');
  const profileList=document.getElementById('dgcnMyExternalProfiles');
  const setStatus=(msg)=>{if(statusBox)statusBox.textContent=msg;};
- const signedIn=()=>!!(window.supabaseClient&&window.currentSession?.user?.id);
+ const signedIn=()=>!!(supabaseClient&&currentSession?.user?.id);
  const safeUrl=(raw)=>{try{const u=new URL(raw);return u.protocol==='https:'?u:null;}catch{return null;}};
  const renderMyProfiles=async()=>{
   if(!profileList)return;
   if(!signedIn()){profileList.innerHTML='<div class="dgcn-note">Sign in to manage your external links.</div>';return;}
   profileList.innerHTML='<div class="dgcn-note">Loading your links…</div>';
-  const {data,error}=await window.supabaseClient.from('dg_external_profiles').select('id,provider_key,external_username,display_name,profile_url,is_discoverable,visibility').eq('user_id',window.currentSession.user.id).order('created_at',{ascending:false});
+  const {data,error}=await supabaseClient.from('dg_external_profiles').select('id,provider_key,external_username,display_name,profile_url,is_discoverable,visibility').eq('user_id',currentSession.user.id).order('created_at',{ascending:false});
   if(error){profileList.innerHTML='<div class="dgcn-note">Could not load links: '+esc(error.message)+'</div>';return;}
   if(!data?.length){profileList.innerHTML='<div class="dgcn-note">No external profile links saved yet.</div>';return;}
   profileList.innerHTML=data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||row.profile_url)+'</small><span class="dgcn-state">'+(row.is_discoverable?'Publicly discoverable':'Hidden from Finder')+'</span><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open profile</a></div><button type="button" data-dgcn-delete="'+esc(row.id)+'">Remove</button></article>';}).join('');
