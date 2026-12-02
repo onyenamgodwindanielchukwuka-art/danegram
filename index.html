@@ -5766,7 +5766,8 @@ video { background:#05070b; }
  const profileList=document.getElementById('dgcnMyExternalProfiles');
  const setStatus=(msg)=>{if(statusBox)statusBox.textContent=msg;};
  const signedIn=()=>!!(supabaseClient&&currentSession?.user?.id);
- const safeUrl=(raw)=>{try{const u=new URL(raw);return u.protocol==='https:'?u:null;}catch{return null;}};
+ const allowedHosts={telegram:['t.me','telegram.me','telegram.org'],whatsapp:['wa.me','whatsapp.com'],signal:['signal.me','signal.org'],zangi:['zangi.com'],youtube:['youtube.com','youtu.be'],instagram:['instagram.com'],x:['x.com','twitter.com'],tiktok:['tiktok.com'],snapchat:['snapchat.com'],facebook:['facebook.com','fb.com']};
+ const safeUrl=(raw,provider)=>{try{const u=new URL(raw);const host=u.hostname.toLowerCase().replace(/^www\\./,'');return u.protocol==='https:'&&allowedHosts[provider]?.some(d=>host===d||host.endsWith('.'+d))?u:null;}catch{return null;}};
  const renderMyProfiles=async()=>{
   if(!profileList)return;
   if(!signedIn()){profileList.innerHTML='<div class="dgcn-note">Sign in to manage your external links.</div>';return;}
@@ -5775,14 +5776,14 @@ video { background:#05070b; }
   if(error){profileList.innerHTML='<div class="dgcn-note">Could not load links: '+esc(error.message)+'</div>';return;}
   if(!data?.length){profileList.innerHTML='<div class="dgcn-note">No external profile links saved yet.</div>';return;}
   profileList.innerHTML=data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||row.profile_url)+'</small><span class="dgcn-state">'+(row.is_discoverable?'Publicly discoverable':'Hidden from Finder')+'</span><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open profile</a></div><button type="button" data-dgcn-delete="'+esc(row.id)+'">Remove</button></article>';}).join('');
-  profileList.querySelectorAll('[data-dgcn-delete]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const {error}=await window.supabaseClient.from('dg_external_profiles').delete().eq('id',btn.dataset.dgcnDelete).eq('user_id',window.currentSession.user.id);if(error){setStatus('Could not remove link: '+error.message);btn.disabled=false;return;}setStatus('Public link removed.');await renderMyProfiles();}));
+  profileList.querySelectorAll('[data-dgcn-delete]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const {error}=await supabaseClient.from('dg_external_profiles').delete().eq('id',btn.dataset.dgcnDelete).eq('user_id',currentSession.user.id);if(error){setStatus('Could not remove link: '+error.message);btn.disabled=false;return;}setStatus('Public link removed.');await renderMyProfiles();}));
  };
  document.getElementById('dgcnSaveExternal')?.addEventListener('click',async()=>{
   if(!signedIn()){setStatus('Please sign in to DANEGRAM before saving a profile link.');return;}
   const provider_key=providerSelect.value,external_username=document.getElementById('dgcnExternalUsername').value.trim(),profile_url=document.getElementById('dgcnExternalUrl').value.trim(),display_name=document.getElementById('dgcnExternalDisplay').value.trim(),is_discoverable=document.getElementById('dgcnExternalDiscoverable').checked;
-  const url=safeUrl(profile_url);if(!external_username||!url){setStatus('Enter a public username and a valid HTTPS profile URL.');return;}
+  const url=safeUrl(profile_url,provider_key);if(!external_username||!url){setStatus('Enter a public username and a valid HTTPS URL for the selected platform.');return;}
   const btn=document.getElementById('dgcnSaveExternal');btn.disabled=true;btn.textContent='Saving…';
-  const {error}=await window.supabaseClient.from('dg_external_profiles').upsert({user_id:window.currentSession.user.id,provider_key,external_username,display_name:display_name||null,profile_url:url.href,visibility:'public',verification_source:'member_submitted',is_discoverable},{onConflict:'user_id,provider_key,external_username'});
+  const {error}=await supabaseClient.from('dg_external_profiles').upsert({user_id:currentSession.user.id,provider_key,external_username,display_name:display_name||null,profile_url:url.href,visibility:'public',verification_source:'member_submitted',is_discoverable},{onConflict:'user_id,provider_key,external_username'});
   if(error)setStatus('Could not save link: '+error.message);else{setStatus('Your public profile link has been saved.');document.getElementById('dgcnExternalUsername').value='';document.getElementById('dgcnExternalUrl').value='';document.getElementById('dgcnExternalDisplay').value='';await renderMyProfiles();}
   btn.disabled=false;btn.textContent='Save public profile link';
  });
@@ -5790,7 +5791,7 @@ video { background:#05070b; }
   const q=document.getElementById('dgcnFinderQuery').value.trim(),out=document.getElementById('dgcnFinderResults');if(!out)return;
   if(q.length<2){out.innerHTML='<div class="dgcn-note">Enter at least two characters to search.</div>';return;}
   out.innerHTML='<div class="dgcn-note">Searching public links…</div>';
-  let req=window.supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).or('external_username.ilike.%'+q.replace(/[,%()]/g,'')+'%,display_name.ilike.%'+q.replace(/[,%()]/g,'')+'%').limit(30);
+  let req=supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).or('external_username.ilike.%'+q.replace(/[,%()]/g,'')+'%,display_name.ilike.%'+q.replace(/[,%()]/g,'')+'%').limit(30);
   const {data,error}=await req;
   if(error){out.innerHTML='<div class="dgcn-note">Search unavailable: '+esc(error.message)+'</div>';return;}
   out.innerHTML=data?.length?data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||'Public external profile')+'</small><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open public profile</a></div></article>';}).join(''):'<div class="dgcn-note">No matching public external links found.</div>';
