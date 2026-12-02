@@ -1,6 +1,11 @@
 name: DANEGRAM Neon migration tools (staging)
 
 on:
+  push:
+    branches:
+      - migration/neon-backend-staging
+    paths:
+      - .github/workflows/neon-migration-tools.yml
   workflow_dispatch:
 
 permissions:
