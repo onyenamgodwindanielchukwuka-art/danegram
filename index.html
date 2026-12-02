@@ -5791,7 +5791,7 @@ video { background:#05070b; }
   const q=document.getElementById('dgcnFinderQuery').value.trim(),out=document.getElementById('dgcnFinderResults');if(!out)return;
   if(q.length<2){out.innerHTML='<div class="dgcn-note">Enter at least two characters to search.</div>';return;}
   out.innerHTML='<div class="dgcn-note">Searching public links…</div>';
-  let req=supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).or('external_username.ilike.%'+q.replace(/[,%()]/g,'')+'%,display_name.ilike.%'+q.replace(/[,%()]/g,'')+'%').limit(30);
+  let req=supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).ilike('external_username','%'+q.replace(/[\\%_]/g,'')+'%').limit(30);
   const {data,error}=await req;
   if(error){out.innerHTML='<div class="dgcn-note">Search unavailable: '+esc(error.message)+'</div>';return;}
   out.innerHTML=data?.length?data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||'Public external profile')+'</small><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open public profile</a></div></article>';}).join(''):'<div class="dgcn-note">No matching public external links found.</div>';
