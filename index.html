@@ -1426,6 +1426,7 @@ input,textarea,select{background:#05080D!important;color:#F5F7FB!important;borde
   <div class="sideitem" data-page="gaming"><span class="sideicon">♟</span>Gaming</div>
   <div class="side-section"><div class="side-title">Your shortcuts</div>
    <div class="sideitem" data-page="communities"><span class="sideicon">🌍</span>Community Hub</div>
+   <div class="sideitem" data-page="connect-centre"><span class="sideicon">🌐</span>DANEGRAM Connect Centre</div>
    <div class="sideitem" data-page="creators"><span class="sideicon">⭐</span>Creator Connect</div>
    <div class="sideitem" data-page="business"><span class="sideicon">🏪</span>Business Manager</div>
    <div class="sideitem" data-page="learn"><span class="sideicon">📚</span>Learn & Earn</div>
@@ -3714,7 +3715,7 @@ function dgWatchPage(){
 }
 function dgHubPage(){
  const groups=[
-  ['Connect',[['💬','Messages','Private and group conversations','messages','Open'],['📞','Voice & video calls','Call history and calling','calls','Open']]],
+  ['Connect',[['💬','Messages','Private and group conversations','messages','Open'],['🌐','DANEGRAM Connect Centre','Connect external platforms and discover public identities','connect-centre','Open'],['📞','Voice & video calls','Call history and calling','calls','Open']]],
   ['Create & Earn',[['🎬','Creator Connect','Creator profiles and collaborations','creators','Open'],['📚','Learn & Earn','Learning paths and eligible rewards','learn','Open']]],
   ['Business & Shopping',[['🌍','Communities','Discover and join communities','communities','Open'],['🛍️','Marketplace','Products, services and orders','marketplace','Open'],['📅','Booking Manager','Services, appointments and providers','booking','Open'],['🏪','Business Manager','Business pages and promotions','business','Open']]],
   ['Money & Membership',[['👛','Global Wallet','Balances, transfers and withdrawals','wallet','Open'],['⭐','Premium Centre','Membership and billing','premium','Open']]],
@@ -3726,6 +3727,7 @@ function dgHubPage(){
  return html+'</div>';
 }
 function render(){let m=$('#mainContent');if(currentPage==='hub')m.innerHTML=dgHubPage();else if(currentPage==='home')m.innerHTML=homePage();else if(currentPage==='premium')m.innerHTML=premiumPage();else if(currentPage==='profile'){const profile=dgViewedProfile||user;m.innerHTML=profile?dgProfileMarkup(profile):'<div class="card empty">Sign in to view your profile.</div>';}
+else if(currentPage==='connect-centre'){m.innerHTML='<div class="card empty">Opening DANEGRAM Connect Centre…</div>';setTimeout(()=>window.dgOpenConnectCentre?.(),0);}
 else if(currentPage==='friends')m.innerHTML=pageTemplate('Friends','Find people, follow their updates and build real connections.',[['👥','Friend requests','Review connection requests.'],['🔎','Find friends','Discover people you may know.'],['➕','Suggested people','Meet members with shared interests.']]);
 else if(['groups','communities'].includes(currentPage))m.innerHTML=dgGroupsPage();
 else if(currentPage==='group-room')m.innerHTML=dgGroupRoomPage(); 
@@ -5646,6 +5648,179 @@ video { background:#05070b; }
 .top-actions .circle-btn{width:29px!important;height:29px!important;min-width:29px!important}
 }
 </style>
+
+
+<style id="danegram-connect-centre">
+#dgConnectOverlay{position:fixed;inset:0;z-index:3000;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(0,8,20,.78);backdrop-filter:blur(8px)}
+#dgConnectOverlay.open{display:flex}
+#dgConnectPanel{width:min(980px,100%);max-height:92dvh;overflow:auto;border:1px solid #28415c;border-radius:20px;background:#0b1420;color:#edf6ff;box-shadow:0 24px 80px #0009}
+.dgcn-head{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:16px 18px;background:#0d1b2b;border-bottom:1px solid #243b53}
+.dgcn-brand{display:flex;align-items:center;gap:10px;min-width:0;flex:1}.dgcn-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(135deg,#087cf0,#12cfff);font-size:22px}
+.dgcn-brand h1{font-size:20px;line-height:1.1;margin:0;color:#fff}.dgcn-brand p{font-size:11px;margin:4px 0 0;color:#9eb5ca}
+.dgcn-close{width:38px;height:38px;border-radius:50%;background:#1a2a3c;color:#fff;font-size:23px}
+.dgcn-body{padding:18px}.dgcn-hero{padding:19px;border:1px solid #244667;border-radius:16px;background:linear-gradient(120deg,#0c2b4d,#104b82 65%,#087cf0)}
+.dgcn-hero h2{margin:0 0 7px;color:#fff;font-size:23px}.dgcn-hero p{margin:0;color:#d2e8fb;font-size:13px;line-height:1.5;max-width:720px}
+.dgcn-tabs{display:flex;gap:7px;overflow:auto;padding:13px 0 4px;scrollbar-width:none}.dgcn-tabs button{flex:none;border:1px solid #294158;border-radius:22px;padding:9px 13px;background:#111f2e;color:#b9cde0;font-size:12px;font-weight:750}.dgcn-tabs button.active{background:#123e68;border-color:#1689e8;color:#fff}
+.dgcn-view{display:none;padding-top:14px}.dgcn-view.active{display:block}.dgcn-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.dgcn-provider{display:flex;align-items:center;gap:11px;min-width:0;padding:12px;border:1px solid #263b50;border-radius:14px;background:#101c2a}
+.dgcn-provider-icon{width:42px;height:42px;flex:none;border-radius:12px;display:grid;place-items:center;background:#172e47;color:#59baff;font-size:20px;font-weight:850}
+.dgcn-provider-copy{min-width:0;flex:1}.dgcn-provider-copy strong{display:block;color:#f3f8ff;font-size:13px}.dgcn-provider-copy small{display:block;margin-top:3px;color:#9fb1c4;font-size:10px;line-height:1.35}
+.dgcn-state{display:inline-block;margin-top:5px;color:#aebdca;font-size:10px}.dgcn-provider button{flex:none;padding:8px 10px;border:1px solid #32618a;border-radius:9px;background:#132f4a;color:#dff2ff;font-size:11px;font-weight:750}
+.dgcn-note{margin-top:12px;padding:12px;border:1px solid #2b4560;border-radius:12px;background:#101f30;color:#b8cde0;font-size:12px;line-height:1.5}
+.dgcn-field{display:grid;gap:6px;margin:10px 0}.dgcn-field label{font-size:12px;font-weight:750;color:#d9e9f8}.dgcn-field input,.dgcn-field textarea,.dgcn-field select{width:100%;padding:11px 12px;border:1px solid #2a4058;border-radius:10px;background:#07111d;color:#fff}.dgcn-field textarea{min-height:90px;resize:vertical}
+.dgcn-destinations{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.dgcn-check{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid #263b50;border-radius:10px;background:#101c2a;font-size:12px;color:#e7f2fc}.dgcn-check input{accent-color:#1689e8}
+.dgcn-primary{padding:10px 14px;border-radius:10px;background:#1689e8;color:#fff;font-weight:800}.dgcn-secondary{padding:10px 14px;border-radius:10px;background:#1b2b3c;color:#e6f2ff;font-weight:750}
+.dgcn-footer{padding:13px 18px;border-top:1px solid #24384d;color:#829bb2;font-size:10px}
+@media(max-width:620px){#dgConnectOverlay{padding:0;align-items:stretch}#dgConnectPanel{max-height:100dvh;border-radius:0;border:0}.dgcn-head{padding:13px}.dgcn-body{padding:12px}.dgcn-grid,.dgcn-destinations{grid-template-columns:1fr}.dgcn-hero h2{font-size:20px}.dgcn-provider{padding:10px}}
+</style>
+<div id="dgConnectOverlay" role="dialog" aria-modal="true" aria-labelledby="dgcnTitle">
+ <section id="dgConnectPanel">
+  <header class="dgcn-head"><div class="dgcn-brand"><span class="dgcn-mark">🌐</span><div><h1 id="dgcnTitle">DANEGRAM Connect</h1><p>One Global Connection Centre</p></div></div><button type="button" class="dgcn-close" id="dgcnClose" aria-label="Close">×</button></header>
+  <div class="dgcn-body">
+   <div class="dgcn-hero"><h2>One world. Connected responsibly.</h2><p>Discover public identities, connect supported accounts and prepare content for approved destinations. Your DANEGRAM account, messages and financial records remain independent.</p></div>
+   <nav class="dgcn-tabs" aria-label="Connect sections">
+    <button class="active" data-dgcn-tab="accounts">Accounts</button><button data-dgcn-tab="finder">Global Finder</button><button data-dgcn-tab="publishing">Publishing Studio</button><button data-dgcn-tab="inbox">Business Inbox</button><button data-dgcn-tab="identity">Identity Card</button>
+   </nav>
+   <section class="dgcn-view active" data-dgcn-view="accounts">
+    <h3>Connect your platforms</h3><p class="muted small">Connections are not active until the provider authorization and DANEGRAM server integration are configured.</p>
+    <div class="dgcn-grid" id="dgcnProviders"></div>
+    <div class="dgcn-note">Add a public profile link that you own or are authorized to share. This is a public link listing, not an OAuth account connection. Never enter passwords, verification codes or API secrets here.</div>
+    <div class="dgcn-field"><label for="dgcnProviderSelect">Platform</label><select id="dgcnProviderSelect"></select></div>
+    <div class="dgcn-field"><label for="dgcnExternalUsername">Public username / channel name</label><input id="dgcnExternalUsername" maxlength="120" placeholder="e.g. @yourhandle"></div>
+    <div class="dgcn-field"><label for="dgcnExternalUrl">Public profile URL</label><input id="dgcnExternalUrl" type="url" maxlength="500" placeholder="https://…"></div>
+    <div class="dgcn-field"><label for="dgcnExternalDisplay">Display label (optional)</label><input id="dgcnExternalDisplay" maxlength="120" placeholder="Creator / business name"></div>
+    <label class="dgcn-check"><input id="dgcnExternalDiscoverable" type="checkbox" checked> Show this link in the public DANEGRAM Global Finder</label>
+    <button type="button" class="dgcn-primary" id="dgcnSaveExternal">Save public profile link</button>
+    <div class="dgcn-note" id="dgcnExternalStatus" role="status" aria-live="polite"></div>
+    <h3>Your external profile links</h3><div id="dgcnMyExternalProfiles" class="dgcn-grid"><div class="dgcn-note">Sign in to load your saved links.</div></div>
+   </section>
+   <section class="dgcn-view" data-dgcn-view="finder">
+    <h3>Global People & Creator Finder</h3><p class="muted small">Search DANEGRAM public profiles and public external identities only when the source permits it.</p>
+    <div class="dgcn-field"><label for="dgcnFinderQuery">Search public name, username or business</label><input id="dgcnFinderQuery" type="search" placeholder="Search public identities…"></div>
+    <button type="button" class="dgcn-secondary" id="dgcnRunFinder">Search public links</button>
+    <div class="dgcn-note" id="dgcnFinderStatus">Search member-submitted public external links only. Private profiles and private chats are never searched.</div>
+    <div id="dgcnFinderResults" class="dgcn-grid"></div>
+   </section>
+   <section class="dgcn-view" data-dgcn-view="publishing">
+    <h3>Approval-first Publishing Studio</h3><p class="muted small">Prepare a draft and choose destinations. External publishing is not enabled until an approved connector is configured.</p>
+    <div class="dgcn-field"><label for="dgcnDraft">Post text / caption</label><textarea id="dgcnDraft" maxlength="5000" placeholder="Write your post or caption…"></textarea></div>
+    <div class="dgcn-field"><label>Choose intended destinations</label><div class="dgcn-destinations" id="dgcnDestinations"></div></div>
+    <button type="button" class="dgcn-primary" id="dgcnReviewDraft">Review approval preview</button>
+    <div class="dgcn-note" id="dgcnApprovalPreview" hidden></div>
+    <div class="dgcn-note">No external post can be sent from this foundation screen. The final publishing step will require a connected account, a platform-specific preview and your explicit approval for that exact content and destination.</div>
+   </section>
+   <section class="dgcn-view" data-dgcn-view="inbox">
+    <h3>Business Inbox Connections</h3><p class="muted small">Optional business channels only. DANEGRAM personal and group messaging remains in its existing inbox.</p>
+    <div class="dgcn-note">Supported official business APIs will be connected individually. Personal WhatsApp, Signal, Zangi, Instagram or other private chats will not be imported unless a provider explicitly supports that use case and you authorize it.</div>
+    <div class="dgcn-grid" id="dgcnInboxProviders"></div>
+   </section>
+   <section class="dgcn-view" data-dgcn-view="identity">
+    <h3>DANEGRAM Global Identity Card</h3><p class="muted small">A shareable identity card for your DANEGRAM profile and external links you choose to display.</p>
+    <div class="dgcn-field"><label for="dgcnPublicName">Display name</label><input id="dgcnPublicName" placeholder="Your public display name"></div>
+    <div class="dgcn-field"><label for="dgcnPublicHandle">DANEGRAM username</label><input id="dgcnPublicHandle" placeholder="@username"></div>
+    <div class="dgcn-field"><label for="dgcnPublicLinks">Public external links (one per line)</label><textarea id="dgcnPublicLinks" placeholder="https://…"></textarea></div>
+    <div class="dgcn-note">This identity card can preview the public links you choose to share. Saved links are managed in Accounts and can be removed at any time.</div>
+    <button type="button" class="dgcn-secondary" id="dgcnIdentityPreview">Preview identity card</button><div id="dgcnIdentityCard" class="dgcn-note" hidden></div>
+   </section>
+  </div>
+  <footer class="dgcn-footer">DANEGRAM Connect foundation · External providers require their own authorization, permissions and app approvals.</footer>
+ </section>
+</div>
+<script id="danegram-connect-centre-script">
+(()=>{
+ const providers=[
+  {id:'telegram',name:'Telegram',icon:'➤',desc:'Bot and approved account workflows',link:'https://core.telegram.org/bots'},
+  {id:'whatsapp',name:'WhatsApp',icon:'◉',desc:'WhatsApp Business Platform',link:'https://developers.facebook.com/documentation/business-messaging/whatsapp/overview'},
+  {id:'signal',name:'Signal',icon:'✉',desc:'Public link / app handoff',link:'https://signal.org/'},
+  {id:'zangi',name:'Zangi',icon:'Z',desc:'Link handoff; enterprise integration inquiry',link:'https://zangi.com/faq/security-privacy'},
+  {id:'youtube',name:'YouTube',icon:'▶',desc:'Authorized channel and video APIs',link:'https://developers.google.com/youtube/v3'},
+  {id:'instagram',name:'Instagram',icon:'◎',desc:'Eligible professional-account APIs',link:'https://developers.facebook.com/docs/instagram-platform/'},
+  {id:'x',name:'X',icon:'𝕏',desc:'Official API; tier and rate limits apply',link:'https://developer.x.com/'},
+  {id:'tiktok',name:'TikTok',icon:'♪',desc:'Login, display and approved publishing',link:'https://developers.tiktok.com/'},
+  {id:'snapchat',name:'Snapchat',icon:'👻',desc:'Snap Kit supported flows',link:'https://developers.snap.com/snap-kit'},
+  {id:'facebook',name:'Facebook',icon:'f',desc:'Eligible Pages and Graph API',link:'https://developers.facebook.com/docs/graph-api/'}
+ ];
+ const overlay=document.getElementById('dgConnectOverlay');
+ if(!overlay||overlay.dataset.ready)return;overlay.dataset.ready='1';
+ const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const open=()=>{overlay.classList.add('open');document.body.style.overflow='hidden';renderMyProfiles();};
+ const close=()=>{overlay.classList.remove('open');document.body.style.overflow='';};
+ document.getElementById('dgcnClose').addEventListener('click',close);
+ overlay.addEventListener('click',e=>{if(e.target===overlay)close();});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open'))close();});
+ const nav=document.getElementById('dgConnectCentreNav');
+ const trigger=()=>open();
+ nav?.addEventListener('click',trigger);nav?.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();trigger();}});
+ // Keep the existing Hub navigation intact. Connect Centre opens from its dedicated Hub module card.
+ document.querySelectorAll('[data-dgcn-tab]').forEach(btn=>btn.addEventListener('click',()=>{
+  document.querySelectorAll('[data-dgcn-tab]').forEach(x=>x.classList.toggle('active',x===btn));
+  document.querySelectorAll('[data-dgcn-view]').forEach(x=>x.classList.toggle('active',x.dataset.dgcnView===btn.dataset.dgcnTab));
+ }));
+ document.querySelector('[data-dgcn-tab="accounts"]')?.addEventListener('click',renderMyProfiles);
+ document.querySelector('[data-dgcn-tab="finder"]')?.addEventListener('click',()=>{document.getElementById('dgcnFinderQuery')?.focus();});
+
+ const providerMarkup=p=>'<article class="dgcn-provider"><span class="dgcn-provider-icon">'+p.icon+'</span><div class="dgcn-provider-copy"><strong>'+p.name+'</strong><small>'+p.desc+'</small><span class="dgcn-state">Not connected</span></div><button type="button" data-dgcn-provider="'+p.id+'">Requirements</button></article>';
+ const providerSelect=document.getElementById('dgcnProviderSelect');
+ providerSelect.innerHTML=providers.map(p=>'<option value="'+p.id+'">'+p.name+'</option>').join('');
+ const statusBox=document.getElementById('dgcnExternalStatus');
+ const profileList=document.getElementById('dgcnMyExternalProfiles');
+ const setStatus=(msg)=>{if(statusBox)statusBox.textContent=msg;};
+ const signedIn=()=>!!(supabaseClient&&currentSession?.user?.id);
+ const allowedHosts={telegram:['t.me','telegram.me','telegram.org'],whatsapp:['wa.me','whatsapp.com'],signal:['signal.me','signal.org'],zangi:['zangi.com'],youtube:['youtube.com','youtu.be'],instagram:['instagram.com'],x:['x.com','twitter.com'],tiktok:['tiktok.com'],snapchat:['snapchat.com'],facebook:['facebook.com','fb.com']};
+ const safeUrl=(raw,provider)=>{try{const u=new URL(raw);const host=u.hostname.toLowerCase().replace(/^www\\./,'');return u.protocol==='https:'&&allowedHosts[provider]?.some(d=>host===d||host.endsWith('.'+d))?u:null;}catch{return null;}};
+ const renderMyProfiles=async()=>{
+  if(!profileList)return;
+  if(!signedIn()){profileList.innerHTML='<div class="dgcn-note">Sign in to manage your external links.</div>';return;}
+  profileList.innerHTML='<div class="dgcn-note">Loading your links…</div>';
+  const {data,error}=await supabaseClient.from('dg_external_profiles').select('id,provider_key,external_username,display_name,profile_url,is_discoverable,visibility').eq('user_id',currentSession.user.id).order('created_at',{ascending:false});
+  if(error){profileList.innerHTML='<div class="dgcn-note">Could not load links: '+esc(error.message)+'</div>';return;}
+  if(!data?.length){profileList.innerHTML='<div class="dgcn-note">No external profile links saved yet.</div>';return;}
+  profileList.innerHTML=data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||row.profile_url)+'</small><span class="dgcn-state">'+(row.is_discoverable?'Publicly discoverable':'Hidden from Finder')+'</span><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open profile</a></div><button type="button" data-dgcn-delete="'+esc(row.id)+'">Remove</button></article>';}).join('');
+  profileList.querySelectorAll('[data-dgcn-delete]').forEach(btn=>btn.addEventListener('click',async()=>{btn.disabled=true;const {error}=await supabaseClient.from('dg_external_profiles').delete().eq('id',btn.dataset.dgcnDelete).eq('user_id',currentSession.user.id);if(error){setStatus('Could not remove link: '+error.message);btn.disabled=false;return;}setStatus('Public link removed.');await renderMyProfiles();}));
+ };
+ document.getElementById('dgcnSaveExternal')?.addEventListener('click',async()=>{
+  if(!signedIn()){setStatus('Please sign in to DANEGRAM before saving a profile link.');return;}
+  const provider_key=providerSelect.value,external_username=document.getElementById('dgcnExternalUsername').value.trim(),profile_url=document.getElementById('dgcnExternalUrl').value.trim(),display_name=document.getElementById('dgcnExternalDisplay').value.trim(),is_discoverable=document.getElementById('dgcnExternalDiscoverable').checked;
+  const url=safeUrl(profile_url,provider_key);if(!external_username||!url){setStatus('Enter a public username and a valid HTTPS URL for the selected platform.');return;}
+  const btn=document.getElementById('dgcnSaveExternal');btn.disabled=true;btn.textContent='Saving…';
+  const {error}=await supabaseClient.from('dg_external_profiles').upsert({user_id:currentSession.user.id,provider_key,external_username,display_name:display_name||null,profile_url:url.href,visibility:'public',verification_source:'member_submitted',is_discoverable},{onConflict:'user_id,provider_key,external_username'});
+  if(error)setStatus('Could not save link: '+error.message);else{setStatus('Your public profile link has been saved.');document.getElementById('dgcnExternalUsername').value='';document.getElementById('dgcnExternalUrl').value='';document.getElementById('dgcnExternalDisplay').value='';await renderMyProfiles();}
+  btn.disabled=false;btn.textContent='Save public profile link';
+ });
+ const runFinder=async()=>{
+  const q=document.getElementById('dgcnFinderQuery').value.trim(),out=document.getElementById('dgcnFinderResults');if(!out)return;
+  if(q.length<2){out.innerHTML='<div class="dgcn-note">Enter at least two characters to search.</div>';return;}
+  out.innerHTML='<div class="dgcn-note">Searching public links…</div>';
+  let req=supabaseClient.from('dg_external_profiles').select('provider_key,external_username,display_name,profile_url').eq('visibility','public').eq('is_discoverable',true).ilike('external_username','%'+q.replace(/[\\%_]/g,'')+'%').limit(30);
+  const {data,error}=await req;
+  if(error){out.innerHTML='<div class="dgcn-note">Search unavailable: '+esc(error.message)+'</div>';return;}
+  out.innerHTML=data?.length?data.map(row=>{const p=providers.find(x=>x.id===row.provider_key);return '<article class="dgcn-provider"><span class="dgcn-provider-icon">'+(p?.icon||'↗')+'</span><div class="dgcn-provider-copy"><strong>'+esc(p?.name||row.provider_key)+' · '+esc(row.external_username)+'</strong><small>'+esc(row.display_name||'Public external profile')+'</small><a href="'+esc(row.profile_url)+'" target="_blank" rel="noopener noreferrer">Open public profile</a></div></article>';}).join(''):'<div class="dgcn-note">No matching public external links found.</div>';
+ };
+ document.getElementById('dgcnRunFinder')?.addEventListener('click',runFinder);
+ document.getElementById('dgcnFinderQuery')?.addEventListener('keydown',e=>{if(e.key==='Enter')runFinder();});
+
+ document.getElementById('dgcnProviders').innerHTML=providers.map(providerMarkup).join('');
+ document.getElementById('dgcnInboxProviders').innerHTML=providers.filter(p=>['telegram','whatsapp','instagram','facebook'].includes(p.id)).map(providerMarkup).join('');
+ document.getElementById('dgcnDestinations').innerHTML=providers.map(p=>'<label class="dgcn-check"><input type="checkbox" value="'+p.id+'"> '+p.name+'</label>').join('');
+ overlay.addEventListener('click',e=>{
+  const btn=e.target.closest('[data-dgcn-provider]');if(!btn)return;
+  const p=providers.find(x=>x.id===btn.dataset.dgcnProvider);if(!p)return;
+  const w=window.open(p.link,'_blank','noopener,noreferrer');
+  if(!w)alert('Open this official provider information page: '+p.link);
+ });
+ document.getElementById('dgcnReviewDraft').addEventListener('click',()=>{
+  const text=document.getElementById('dgcnDraft').value.trim(),dest=[...document.querySelectorAll('#dgcnDestinations input:checked')].map(x=>providers.find(p=>p.id===x.value)?.name).filter(Boolean);
+  const box=document.getElementById('dgcnApprovalPreview');box.hidden=false;
+  box.innerHTML='<strong>Approval preview — not published</strong><p>'+esc(text||'No caption entered.')+'</p><p>Selected destinations: '+esc(dest.join(', ')||'None selected')+'</p><p>Final approval is still required after each connector is enabled. This draft has not been sent or saved.</p>';
+ });
+ document.getElementById('dgcnIdentityPreview').addEventListener('click',()=>{
+  const name=document.getElementById('dgcnPublicName').value.trim(),handle=document.getElementById('dgcnPublicHandle').value.trim(),links=document.getElementById('dgcnPublicLinks').value.split('\n').map(x=>x.trim()).filter(x=>/^https:\/\//i.test(x));
+  const box=document.getElementById('dgcnIdentityCard');box.hidden=false;
+  box.innerHTML='<strong>'+esc(name||'DANEGRAM Member')+'</strong><p>'+esc(handle||'@username')+'</p><p>DANEGRAM · One World. Many Connections.</p>'+links.map(url=>'<p><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">'+esc(url)+'</a></p>').join('');
+ });
+ window.dgOpenConnectCentre=open;
+})();
+</script>
 
 </body>
 </html>
