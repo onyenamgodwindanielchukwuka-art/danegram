@@ -1,0 +1,50 @@
+name: DANEGRAM Neon migration tools (staging)
+
+on:
+  push:
+    branches:
+      - migration/neon-backend-staging
+    paths:
+      - .github/workflows/neon-migration-tools.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: danegram-neon-migration-tools
+  cancel-in-progress: false
+
+jobs:
+  inspect-postgres-tools:
+    name: Prepare isolated migration tooling
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout staging branch only
+        uses: actions/checkout@v4
+        with:
+          ref: migration/neon-backend-staging
+          persist-credentials: false
+
+      - name: Install PostgreSQL client utilities
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+
+      - name: Verify restore and inspection tools
+        run: |
+          set -euo pipefail
+          psql --version
+          pg_restore --version
+          pg_dump --version
+          printf '\nToolchain ready. No database was contacted and no data was changed.\n'
+
+      - name: Confirm staging-only guardrails
+        run: |
+          set -euo pipefail
+          test "${GITHUB_REF_NAME}" = "migration/neon-backend-staging"
+          printf 'Branch: %s\n' "$GITHUB_REF_NAME"
+          printf 'Production deployment: disabled\n'
+          printf 'Database connection: not configured\n'
+          printf 'Backup transfer: not configured\n'
