@@ -1443,6 +1443,97 @@ a{color:#563184}
 }
 </style>
 
+
+<style id="danegram-vybora-final-surface-fix">
+:root{
+ --blue:#7045A6!important;--blue2:#563184!important;
+ --bg:#F5F2FC!important;--card:#FFFFFF!important;
+ --text:#211B32!important;--muted:#716982!important;
+ --line:#E7E0F0!important;--soft:#EEE5FB!important;
+ --green:#7045A6!important;color-scheme:light!important;
+}
+html,body{background:#F5F2FC!important;color:#211B32!important}
+#authGate.auth-gate{
+ background:linear-gradient(145deg,#13112D 0%,#382569 55%,#7045A6 100%)!important;
+}
+#authGate .dg-public-landing{
+ background:#F5F2FC!important;color:#211B32!important;
+ border:1px solid #E7E0F0!important;
+ box-shadow:0 18px 55px rgba(19,17,45,.28)!important;
+}
+#authGate .dg-public-hero{
+ background:linear-gradient(135deg,#13112D 0%,#382569 58%,#7045A6 100%)!important;
+ color:#fff!important;
+}
+#authGate .dg-public-hero h1,
+#authGate .dg-public-hero .auth-tagline,
+#authGate .dg-public-hero .auth-intro,
+#authGate .dg-public-eyebrow{color:#fff!important}
+#authGate .dg-public-actions .primary,
+#authGate .dg-public-actions button.primary,
+#authGate .dg-public-actions #gateSignup{
+ background:linear-gradient(110deg,#7045A6,#563184)!important;
+ color:#fff!important;border:1px solid #7045A6!important;
+}
+#authGate .dg-public-actions .secondary,
+#authGate .dg-public-actions #gateLogin{
+ background:#fff!important;color:#563184!important;border:1px solid #D8BDFF!important;
+}
+#authGate .dg-install-link{color:#D8BDFF!important}
+#authGate .dg-public-features article{
+ background:#fff!important;color:#211B32!important;
+ border:1px solid #E7E0F0!important;
+ box-shadow:0 5px 18px rgba(56,37,105,.08)!important;
+}
+#authGate .dg-public-features article b{color:#563184!important}
+#authGate .dg-public-features article small{color:#716982!important}
+#authGate .dg-public-footer,#authGate .auth-disclaimer{color:#716982!important}
+.modal-backdrop .modal{
+ background:#fff!important;color:#211B32!important;
+ border:1px solid #E7E0F0!important;
+ box-shadow:0 18px 55px rgba(19,17,45,.25)!important;
+}
+.modal-backdrop .modal-head{
+ background:#fff!important;color:#211B32!important;
+ border-bottom:1px solid #E7E0F0!important;
+}
+.modal-backdrop .modal-body{background:#fff!important;color:#211B32!important}
+.modal-backdrop .field label{color:#563184!important}
+.modal-backdrop .field input,
+.modal-backdrop .field textarea,
+.modal-backdrop .field select,
+.modal-backdrop .dg-password-wrap input{
+ background:#FBF9FE!important;color:#211B32!important;
+ border:1px solid #D9CDEB!important;
+}
+.modal-backdrop .field input::placeholder,
+.modal-backdrop .field textarea::placeholder{color:#9187A1!important}
+.modal-backdrop .primary,
+.modal-backdrop #authSubmit{
+ background:linear-gradient(110deg,#7045A6,#563184)!important;
+ color:#fff!important;border:1px solid #7045A6!important;
+}
+.modal-backdrop .secondary,
+.modal-backdrop #dgTurnstileRetry,
+.modal-backdrop #dgForgotPassword{
+ background:#EEE5FB!important;color:#563184!important;
+ border:1px solid #D8BDFF!important;
+}
+.modal-backdrop .close{
+ background:#EEE5FB!important;color:#563184!important;
+}
+.modal-backdrop .dg-turnstile-help{color:#716982!important}
+.modal-backdrop .notice{
+ background:#F5F0FC!important;color:#563184!important;
+ border-color:#D8BDFF!important;
+}
+@media(max-width:760px){
+ #authGate.auth-gate{padding:12px!important}
+ #authGate .dg-public-landing{max-height:calc(100dvh - 24px);overflow:auto}
+ .modal-backdrop .modal{max-height:calc(100dvh - 24px)!important}
+}
+</style>
+
 </head>
 <body>
 <header class="topbar">
