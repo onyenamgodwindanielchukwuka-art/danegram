@@ -1389,6 +1389,60 @@ input,textarea,select{background:#05080D!important;color:#F5F7FB!important;borde
 .dg-primary-nav{display:flex!important}.dg-hub-grid{grid-template-columns:1fr}}
 @media(max-width:380px){.brand{font-size:17px!important}.brand-area .searchbox{min-width:86px!important;max-width:36vw!important;width:36vw!important}}
 </style>
+
+<!-- DANEGRAM VYBORA-inspired brand palette: visual-only override; preserve existing layout and behavior. -->
+<style id="danegram-brand-palette">
+:root{
+ --blue:#7045A6!important;--blue2:#563184!important;--soft:#eee5fb!important;
+ --bg:#F5F2FC!important;--card:#fff!important;--text:#211B32!important;
+ --muted:#716982!important;--line:#e7e0f0!important;--green:#7045A6!important;
+ --dgr-navy:#13112D;--dgr-purple:#382569;--dgr-violet:#7045A6;--dgr-lavender:#D8BDFF;
+}
+html,body{background:#F5F2FC!important;color:#211B32!important}
+.topbar{background:#13112D!important;color:#fff!important;border-color:#292443!important}
+.topbar .brand,.topbar .brand a,.topbar .topnav button,.topbar .circle-btn,
+.topbar .profile-chevron{color:#fff!important}
+.topbar .logo,.auth-gate-logo,.avatar{background:#7045A6!important}
+.searchbox,.topbar .searchbox{background:#292443!important;color:#fff!important;border-color:#40365d!important}
+.searchbox input{color:#fff!important}
+.primary,.dg-send,.dg-newchat,.primary-btn,.btn-primary{
+ background:#7045A6!important;color:#fff!important;border-color:#7045A6!important
+}
+.primary:hover,.dg-send:hover,.dg-newchat:hover,.primary-btn:hover{background:#563184!important}
+.secondary,.circle-btn,.close{background:#eee8f7!important;color:#382569!important}
+.sideitem:hover,.sideitem.active,.topnav button.active,
+.bottom-nav button.active{background:#eee5fb!important;color:#563184!important}
+.bottom-nav{background:#fff!important;border-color:#e7e0f0!important}
+.bottom-nav button,.bottom-nav button small{color:#51436b!important}
+.bottom-nav button.active{color:#563184!important}
+.dg-primary-nav{background:#13112D!important;border-color:#292443!important}
+.dg-primary-nav button{color:#e4d9f7!important}
+.dg-primary-nav button.active{background:#382569!important;color:#fff!important}
+.dg-primary-nav .dg-create-nav>span{background:linear-gradient(135deg,#7045A6,#D8BDFF)!important;color:#211B32!important}
+.card,.panel,.modal,.dropdown-menu,.settings-menu,.feed-card{
+ background:#fff!important;border-color:#e7e0f0!important;color:#211B32!important
+}
+.auth-gate{background:linear-gradient(145deg,#13112D,#382569 58%,#7045A6)!important}
+.auth-gate .auth-card{background:#fff!important;color:#211B32!important}
+.premium-page-hero,.call-panel{background:linear-gradient(135deg,#382569,#7045A6 65%,#9A78C8)!important}
+.group-art,.dg-mark,.dg-room-avatar,.dg-conversation-avatar{
+ background:linear-gradient(135deg,#382569,#7045A6)!important
+}
+.dg-inbox-page{background:#F5F2FC!important;color:#211B32!important;border-color:#e7e0f0!important}
+.dg-inbox-title h1,.dg-conversation-name,.dg-brandline strong{color:#211B32!important}
+.dg-search{background:#fff!important;border-color:#e7e0f0!important}
+.dg-conversation:hover{background:#eee5fb!important}
+.dg-chat-body .bubble{background:#eee8f7!important;color:#211B32!important}
+.dg-chat-body .bubble.mine{background:#e4d5fa!important;color:#211B32!important}
+.dg-compose input{outline-color:#7045A6!important}
+#recordVoiceButton{background:#eee5fb!important;color:#563184!important}
+input:focus,textarea:focus,select:focus{border-color:#9874c5!important;outline-color:#9874c5!important}
+a{color:#563184}
+@media(prefers-color-scheme:dark){
+ /* Keep the approved VYBORA-inspired light content surfaces consistent across devices. */
+}
+</style>
+
 </head>
 <body>
 <header class="topbar">
