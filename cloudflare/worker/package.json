@@ -11,7 +11,7 @@
     "d1:remote": "wrangler d1 migrations apply danegram-staging --remote"
   },
   "devDependencies": {
-    "@cloudflare/workers-types": "^4.20261218.0",
+    "@cloudflare/workers-types": "^4.20250410.0",
     "typescript": "^5.9.3",
     "wrangler": "^4.50.0"
   }
