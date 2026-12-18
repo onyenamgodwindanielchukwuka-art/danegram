@@ -212,7 +212,7 @@ export default {
       if (!validEmail(email) || !password || password.length > 128) return json({ error: "Enter your email and password." }, 400, origin);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!await rateLimit(env, "login-ip:" + ip, 12, 900) || !await rateLimit(env, "login-email:" + email, 8, 900)) return json({ error: "Too many attempts. Try again later." }, 429, origin);
-      const user = await env.DB.prepare("SELECT id,email,email_verified_at,account_status,password_hash FROM users WHERE email=?").bind(email).first<UserRow & {password_hash:string|null}>();
+      const user = await env.DB.prepare("SELECT u.id,u.email,u.email_verified_at,u.account_status,u.password_hash,p.username,p.display_name FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.email=?").bind(email).first<UserRow & {password_hash:string|null}>();
       const valid = !!user?.password_hash && await verifyPassword(password,user.password_hash);
       if (!user || !valid || user.account_status !== "active" || !user.email_verified_at) return json({ error: "Email or password is incorrect, or the email address has not been verified." }, 401, origin);
       const token = await issueSession(env,user);
@@ -245,7 +245,7 @@ export default {
       if (!await rateLimit(env, "verify-ip:" + ip, 15, 900) || !await rateLimit(env, "verify-email:" + email, 8, 900)) {
         return json({ error: "Too many verification attempts. Try again later." }, 429, origin);
       }
-      const user = await env.DB.prepare("SELECT id,email,email_verified_at,account_status FROM users WHERE email=?").bind(email).first<UserRow>();
+      const user = await env.DB.prepare("SELECT u.id,u.email,u.email_verified_at,u.account_status,p.username,p.display_name FROM users u LEFT JOIN profiles p ON p.user_id=u.id WHERE u.email=?").bind(email).first<UserRow>();
       if (!user || user.account_status === "suspended" || user.account_status === "closed") return json({ error: "The code is invalid or expired." }, 400, origin);
       const challenge = await env.DB.prepare(`
         SELECT id,code_hash,expires_at,attempts FROM email_verification_challenges
