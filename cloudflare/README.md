@@ -6,8 +6,9 @@ This folder is the isolated Cloudflare backend foundation for DANEGRAM. It is de
 
 - Worker name: `danegram-api-staging`
 - Runtime: Cloudflare Workers (TypeScript)
-- Database: Cloudflare D1 (staging database to be provisioned)
-- Migration: `worker/migrations/0001_foundation.sql`
+- Database: Cloudflare D1 `danegram-staging` (isolated; created 2026-12-18)
+- Applied schema: `0001_foundation.sql` and `0002_payment_intents.sql`
+- Verified tables: users, profiles, sessions, email challenges, posts, media, follows, blocks, reports, audit log, wallet accounts/ledger, payment intents
 - Health endpoint: `GET /health`
 - No production domain, Pages project, existing D1 database, or live app is modified by these files.
 
@@ -27,12 +28,11 @@ Do not treat KV as a database or wallet ledger. Do not expose D1 bindings or R2 
 
 1. Install Node.js 22 or newer.
 2. From this directory run `npm install`.
-3. Create an isolated D1 database named `danegram-staging` in the correct Cloudflare account.
-4. Replace the placeholder `database_id` in `worker/wrangler.jsonc` with that staging database UUID.
-5. From `worker/`, run `npm run d1:local` to apply the migration to local D1.
-6. Run `npm run dev`; test `GET /health`.
+3. The isolated D1 database `danegram-staging` has already been created. Its UUID is configured in `worker/wrangler.jsonc`.
+4. From `worker/`, run `npm run d1:local` to apply the migrations to local D1.
+5. Run `npm install`, then `npm run check` and `npm run dev`; test `GET /health`.
 
-Remote migration and Worker deployment are intentionally not run automatically. They require a staging resource and a reviewed configuration.
+The initial schema has been applied to the isolated staging D1 database and its table list verified. Worker deployment and remote routing are intentionally not enabled yet; the API still needs automated tests, a reviewed auth design and an isolated Worker deployment.
 
 ## Security and rollout rules
 
