@@ -50,6 +50,26 @@ async function sha256(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
   return [...new Uint8Array(digest)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
+async function passwordHash(password: string): Promise<string> {
+  const salt = new Uint8Array(16);
+  crypto.getRandomValues(salt);
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  const hex = (v: Uint8Array) => [...v].map(x => x.toString(16).padStart(2, "0")).join("");
+  return "pbkdf2$310000$" + hex(salt) + "$" + hex(new Uint8Array(bits));
+}
+async function verifyPassword(password: string, stored: string): Promise<boolean> {
+  const parts = stored.split("$");
+  if (parts.length !== 4 || parts[0] !== "pbkdf2" || parts[1] !== "310000") return false;
+  const salt = new Uint8Array((parts[2].match(/.{2}/g) || []).map(x => parseInt(x, 16)));
+  const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 310000, hash: "SHA-256" }, key, 256);
+  const actual = [...new Uint8Array(bits)].map(x => x.toString(16).padStart(2, "0")).join("");
+  if (actual.length !== parts[3].length) return false;
+  let diff = 0;
+  for (let i = 0; i < actual.length; i++) diff |= actual.charCodeAt(i) ^ parts[3].charCodeAt(i);
+  return diff === 0;
+}
 async function otpHash(code: string, userId: string, env: Env): Promise<string> {
   const key = await crypto.subtle.importKey("raw", encoder.encode(env.AUTH_PEPPER), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const signature = await crypto.subtle.sign("HMAC", key, encoder.encode(userId + ":" + code));
@@ -160,9 +180,11 @@ export default {
       const email = normalizedEmail(body?.email);
       const username = typeof body?.username === "string" ? body.username.trim() : "";
       const displayName = typeof body?.displayName === "string" ? body.displayName.trim() : "";
-      if (!body || !validEmail(email) || !validUsername(username) || displayName.length < 1 || displayName.length > 60) {
-        return json({ error: "Enter a valid email, username (3–24 letters, numbers or underscores), and display name." }, 400, origin);
+      const password = typeof body?.password === "string" ? body.password : "";
+      if (!body || !validEmail(email) || !validUsername(username) || displayName.length < 1 || displayName.length > 60 || password.length < 12 || password.length > 128) {
+        return json({ error: "Enter a valid email, username (3–24 letters, numbers or underscores), display name, and password of at least 12 characters." }, 400, origin);
       }
+      const storedPassword = await passwordHash(password);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
       if (!await rateLimit(env, "register-ip:" + ip, 5, 3600) || !await rateLimit(env, "register-email:" + email, 3, 3600)) {
         return json({ error: "Too many attempts. Try again later." }, 429, origin);
@@ -172,7 +194,7 @@ export default {
       const id = randomId(16);
       try {
         await env.DB.batch([
-          env.DB.prepare("INSERT INTO users(id,email,account_status) VALUES(?,?,'pending')").bind(id,email),
+          env.DB.prepare("INSERT INTO users(id,email,password_hash,account_status) VALUES(?,?,?,'pending')").bind(id,email,storedPassword),
           env.DB.prepare("INSERT INTO profiles(user_id,username,display_name) VALUES(?,?,?)").bind(id,username,displayName)
         ]);
       } catch {
@@ -183,21 +205,34 @@ export default {
       return json({ message: "Verification code sent. It expires in 10 minutes." }, 201, origin);
     }
 
-    if ((url.pathname === "/v1/auth/login" || url.pathname === "/v1/auth/resend-code") && request.method === "POST") {
+    if (url.pathname === "/v1/auth/login" && request.method === "POST") {
+      const body = await readJson(request);
+      const email = normalizedEmail(body?.email);
+      const password = typeof body?.password === "string" ? body.password : "";
+      if (!validEmail(email) || !password || password.length > 128) return json({ error: "Enter your email and password." }, 400, origin);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      if (!await rateLimit(env, "login-ip:" + ip, 12, 900) || !await rateLimit(env, "login-email:" + email, 8, 900)) return json({ error: "Too many attempts. Try again later." }, 429, origin);
+      const user = await env.DB.prepare("SELECT id,email,email_verified_at,account_status,password_hash FROM users WHERE email=?").bind(email).first<UserRow & {password_hash:string|null}>();
+      const valid = !!user?.password_hash && await verifyPassword(password,user.password_hash);
+      if (!user || !valid || user.account_status !== "active" || !user.email_verified_at) return json({ error: "Email or password is incorrect, or the email address has not been verified." }, 401, origin);
+      const token = await issueSession(env,user);
+      return json({ message: "Signed in successfully.", token, tokenType: "Bearer", expiresIn: 2592000,
+        user: { id:user.id,email:user.email,username:user.username || null,displayName:user.display_name || null } }, 200, origin);
+    }
+
+    if (url.pathname === "/v1/auth/resend-code" && request.method === "POST") {
       if (!env.AUTH_PEPPER || !env.RESEND_API_KEY || !env.EMAIL_FROM) return json({ error: "Email authentication is not configured yet." }, 503, origin);
       const body = await readJson(request);
       const email = normalizedEmail(body?.email);
       if (!validEmail(email)) return json({ error: "Enter a valid email address." }, 400, origin);
       const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      if (!await rateLimit(env, "auth-ip:" + ip, 12, 900) || !await rateLimit(env, "auth-email:" + email, 5, 900)) {
-        return json({ error: "Too many attempts. Try again later." }, 429, origin);
-      }
+      if (!await rateLimit(env, "resend-ip:" + ip, 5, 900) || !await rateLimit(env, "resend-email:" + email, 3, 900)) return json({ error: "Too many attempts. Try again later." }, 429, origin);
       const user = await env.DB.prepare("SELECT id,email,email_verified_at,account_status FROM users WHERE email=?").bind(email).first<UserRow>();
-      if (user && user.account_status !== "suspended" && user.account_status !== "closed") {
-        const sent = await createChallenge(env, user);
+      if (user && user.account_status === "pending") {
+        const sent = await createChallenge(env,user);
         if (!sent) return json({ error: "Email delivery failed. Please try again later." }, 503, origin);
       }
-      return json({ message: "If the account is eligible, a verification code will be sent." }, 202, origin);
+      return json({ message: "If the account needs verification, a new code will be sent." }, 202, origin);
     }
 
     if (url.pathname === "/v1/auth/verify-email" && request.method === "POST") {
