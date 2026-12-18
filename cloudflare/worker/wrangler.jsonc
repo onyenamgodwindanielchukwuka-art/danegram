@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "danegram-api-staging",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "preview_urls": true,
+  "vars": {
+    "APP_ENV": "staging",
+    "ALLOWED_ORIGINS": "https://danegram.pages.dev"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "danegram-staging",
+      "database_id": "REPLACE_AFTER_STAGING_DATABASE_CREATION",
+      "migrations_dir": "migrations"
+    }
+  ]
+}
