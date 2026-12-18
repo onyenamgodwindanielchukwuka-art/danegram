@@ -19,6 +19,8 @@ permissions:
 jobs:
   worker-check:
     runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
     defaults:
       run:
         working-directory: cloudflare/worker
@@ -38,6 +40,4 @@ jobs:
 
       - name: Deploy staging Worker
         if: github.event_name == 'push' && github.ref == 'refs/heads/rebuild/cloudflare-foundation' && env.CLOUDFLARE_API_TOKEN != ''
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: npx wrangler deploy
