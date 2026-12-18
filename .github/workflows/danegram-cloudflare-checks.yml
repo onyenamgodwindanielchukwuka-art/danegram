@@ -1,0 +1,39 @@
+name: DANEGRAM Cloudflare API checks
+
+on:
+  push:
+    branches:
+      - rebuild/cloudflare-foundation
+    paths:
+      - "cloudflare/worker/**"
+      - ".github/workflows/danegram-cloudflare-checks.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "cloudflare/worker/**"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-check:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cloudflare/worker
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: cloudflare/worker/package-lock.json
+      - name: Install dependencies
+        run: npm install
+      - name: Type-check Worker
+        run: npm run check
+      - name: Bundle Worker without deploying
+        run: npx wrangler deploy --dry-run --outdir dist
