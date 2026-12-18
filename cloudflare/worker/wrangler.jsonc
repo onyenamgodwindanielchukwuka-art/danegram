@@ -14,7 +14,7 @@
     {
       "binding": "DB",
       "database_name": "danegram-staging",
-      "database_id": "REPLACE_AFTER_STAGING_DATABASE_CREATION",
+      "database_id": "0a4ec02c-801b-4257-98c9-6a763a2713fa",
       "migrations_dir": "migrations"
     }
   ]
